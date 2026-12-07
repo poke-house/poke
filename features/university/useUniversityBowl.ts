@@ -471,9 +471,10 @@ export function useUniversityBowl(): UseUniversityBowlResult {
         );
     }, [selectedRecipe, rawColumnSteps]);
 
-    // Guided Assembly skips "Não leva" and "Sésamo: Não" so no tap is required
+    // Guided Assembly skips "Não leva", mas o passo do Sésamo aparece SEMPRE nas bowls
+    // (Sim → animação do sésamo; Não → confirmar "sem sésamo"), para treinar a regra.
     const guidedSteps = useMemo(
-        () => parsedAllSteps.filter((st) => !st.isAbsent),
+        () => parsedAllSteps.filter((st) => !st.isAbsent || st.phase === 'sesame'),
         [parsedAllSteps]
     );
 
@@ -527,7 +528,10 @@ export function useUniversityBowl(): UseUniversityBowlResult {
 
             playSound('happy');
 
-            if (!omitOptional) {
+            const isNoSesame = step.phase === 'sesame' && step.rawItem === 'Não';
+            if (!omitOptional && isNoSesame) {
+                setCompletedIllustrationCount((prev) => prev + 1); // nada a desenhar, só avança
+            } else if (!omitOptional) {
                 setAddedItems((prev) => [
                     ...prev,
                     {

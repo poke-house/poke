@@ -2,6 +2,19 @@
 /** UniversityBowl — bowl que se monta passo a passo (visual idêntico ao mockup aprovado). Componente puro. */
 import React, { useMemo, useState, useEffect, useRef } from "react";
 
+// ===== Tempos de animação (ms) — ajustar SÓ aqui =====
+export const ANIM = {
+  toss: 700,             // queda de cada peça (sprinkle)
+  fade: 600,             // aparecimento das fatias/fundos
+  sauceDraw: 1400,       // desenho de cada molho
+  spread: 350,           // tempo máx. para espalhar as peças de UMA porção
+  portionPause: 200,     // pausa visível entre o fim de uma porção e o início da seguinte
+  maxPortionsSpan: 4000, // teto para receitas com muitas unidades (ex. 12 camarões)
+  badgeLast: 1500,       // duração do último selo ×n (aparece e some sozinho)
+  safety: 150,           // folga antes de libertar o botão
+  get portionGap() { return this.spread + this.toss + this.portionPause; } // porção N+1 só começa depois de a N cair
+};
+
 const CSS = `@keyframes sprinkle {
   0%   { transform: translate(var(--sx,0px), -64px) rotate(var(--sr,0deg)) scale(.5); opacity:0; }
   25%  { opacity:1; }
@@ -11,11 +24,18 @@ const CSS = `@keyframes sprinkle {
 .uni-sprinkle .sprinkle { 
   transform-box: fill-box; 
   transform-origin: center; 
-  animation: sprinkle .7s cubic-bezier(.4,.7,.5,1) 1 forwards !important; 
+  /* NÃO usar o atalho "animation: ... !important": ele anula o animation-delay inline e tudo cai ao mesmo tempo */
+  animation-name: sprinkle !important;
+  animation-duration: ${ANIM.toss}ms !important;
+  animation-timing-function: cubic-bezier(.4,.7,.5,1) !important;
+  animation-fill-mode: both !important;
   animation-iteration-count: 1 !important; 
 }
 .uni-sprinkle .fadein { 
-  animation: fadein .6s ease 1 forwards !important; 
+  animation-name: fadein !important;
+  animation-duration: ${ANIM.fade}ms !important;
+  animation-timing-function: ease !important;
+  animation-fill-mode: both !important;
   animation-iteration-count: 1 !important; 
 }
 @keyframes fadein { from{opacity:0} to{opacity:1} }
@@ -23,35 +43,45 @@ const CSS = `@keyframes sprinkle {
 .uni-sprinkle .sauce-draw { 
   stroke-dasharray:1; 
   stroke-dashoffset:1; 
-  animation: draw 1.2s ease 1 forwards !important; 
+  animation-name: draw !important;
+  animation-duration: ${ANIM.sauceDraw}ms !important;
+  animation-timing-function: ease-in-out !important;
+  animation-fill-mode: both !important;
   animation-iteration-count: 1 !important; 
 }
+@keyframes badgeStep { 0%{opacity:0;transform:scale(.6)} 20%{opacity:1;transform:scale(1.15)} 35%{transform:scale(1)} 85%{opacity:1} 100%{opacity:0} }
+@keyframes badgeLast { 0%{opacity:0;transform:scale(.6)} 20%{opacity:1;transform:scale(1.15)} 32%{transform:scale(1)} 80%{opacity:1} 100%{opacity:0} }
+.uni-sprinkle .badge { transform-box: fill-box; transform-origin: center; opacity:0; animation-fill-mode: both !important; animation-iteration-count: 1 !important; }
+.uni-sprinkle .badge-step { animation-name: badgeStep; animation-timing-function: ease; }
+.uni-sprinkle .badge-last { animation-name: badgeLast; animation-timing-function: ease; }
 @media (prefers-reduced-motion: reduce){ 
   .uni-sprinkle .sprinkle, .uni-sprinkle .fadein, .uni-sprinkle .sauce-draw { 
     animation: none !important; 
     stroke-dashoffset: 0 !important; 
   } 
+  .uni-sprinkle .badge { display:none; }
 }`;
 
 const ART = {
   "180g Arroz de sushi": { kind:"grain", color:"#E6D279" },   // amarelado
   "270g Arroz de sushi": { kind:"grain", color:"#E6D279" },
   "Arroz basmati":       { kind:"grain", color:"#F2EAD4" },   // bege/branco
-  "Coconut Basmati":     { kind:"grain", color:"#F2EAD4" },
-  "Mix Salad":           { kind:"leafMix" },                  // folhas verde→amarelo
+  "Espelta":             { kind:"grain", color:"#C9A46A" },   // MR11 — grão castanho
+  "Quinoa":              { kind:"grain", color:"#E3D3A8" },
+  "Alface":              { kind:"leafIceberg" },              // MR11 — alface iceberg (verde claro)
   "Espinafres":          { kind:"leafSpinach" },              // folhas pequenas verde escuro
   "Espinafre":           { kind:"leafSpinach" },
   // greens — each with its own archetype (see gShape)
   "Abacate":             { kind:"cube",       color:"#8FBF66" },
   "Azeitonas":           { kind:"olive",      color:"#6B7B2A" },
   "Batata Doce com Alecrim":{ kind:"roastCube", color:"#F19A4C" },
-  "Brócolis":            { kind:"floret",     color:"#2E7D32" },
+  "Couve-Flor Temperada":{ kind:"floret",     color:"#E9C46A" }, // MR11
+  "Abóbora Assada":      { kind:"roastCube",  color:"#E8892B" }, // MR11
   "Cebola Roxa":         { kind:"crescent",   color:"#9C4DCC" },
   "Cenoura":             { kind:"grated",     color:"#F08A24" },
   "Courgette":           { kind:"grated",     color:"#9CCC65" },
   "Couve roxa":          { kind:"grated",     color:"#9C5CC4" },
   "Edamame":             { kind:"bean",       color:"#7CB342" },
-  "Espargos Grelhados":  { kind:"log",        color:"#3F6B2E" },
   "Grana Padano":        { kind:"flake",      color:"#F2E6A8" },
   "Hummus":              { kind:"dome",       color:"#E7C9A0" },
   "Manga":               { kind:"mangoCube",  color:"#FFB74D" },
@@ -68,10 +98,9 @@ const ART = {
   "Juicy Tuna":              { kind:"scoop",  color:"#E2496B" },
   "Frango":                  { kind:"strips", color:"#E6C9A3" },
   "Frango Teriyaki":         { kind:"strips", color:"#6E4326" },
+  "Feta":                    { kind:"crumble", color:"#F4EFDC" }, // MR11 — proteína da Roasted Pumpkin & Feta (centro)
   "Camarão c/ Lima e Tomilho":{ kind:"shrimp", color:"#F4A98C" },
   "Camarão Panado":          { kind:"shrimp", color:"#D9A14E" },
-  "Miso Glazed Salmon":      { kind:"misoSalmon", color:"#D9A441" },
-  "Baked Halloumi":          { kind:"halloumi",   color:"#EAD9A6" },
   // molhos: espiral (3 voltas, fora→dentro) ou zig zag (10 linhas)
   "Sriracha Mayo":       { kind:"zigzag", color:"#ECC94B" },
   "Vinagrete":           { kind:"spiral", color:"#7B5E3B" },
@@ -84,7 +113,7 @@ const ART = {
   "Manjericão e Hortelã":{ kind:"zigzag", color:"#66BB6A" },
   "Teriyaki":            { kind:"zigzag", color:"#4E342E" },
   "Creamy Caesar":       { kind:"zigzag", color:"#EAD9A0" },
-  "Iogurte com Ervas":   { kind:"zigzag", color:"#DDE8C2" },
+  "Sweet Sésamo":        { kind:"zigzag", color:"#B5763A" }, // MR11
   "Sim":                 { kind:"sesame" },        // sésamo
   "Não leva":            { kind:"none" },
   "Não":                 { kind:"none" },
@@ -94,8 +123,7 @@ const ART = {
   "Amêndoa":             { kind:"almond" },
   "Ervilhas Wasabi":     { kind:"wasabi" },
   "Algas Nori":          { kind:"nori" },
-  "Bacon":               { kind:"baconBit" },
-  "Croutons":            { kind:"crouton" },
+  "Platatine":           { kind:"chip" },                     // MR11
   "Lima":                { kind:"lime" },
   "Nozes com Mel":       { kind:"walnut" }
 };
@@ -146,10 +174,10 @@ function gShape(kind, color){
            + `<path d="M-7 2 q5 3 9 0 t5 1 v4 q-3 2 -7 2 t-7 -2 Z" fill="#8C5A2B" fill-opacity=".7"/>`
            + `<ellipse cx="-3" cy="-3" rx="2.4" ry="1.6" fill="#7B4A22" fill-opacity=".55"/>`
            + `<path d="M-5 -6 l9 8 M3 -6 l-3 11" stroke="#3F6B36" stroke-width="1" stroke-linecap="round" opacity=".85"/>`;
-    case "floret": // brócolis (sugestão)
-      return `<rect x="-1.6" y="0" width="3.2" height="7" rx="1.4" fill="#5C8A3A"/>`
-           + `<circle cx="-4" cy="-3" r="4.2" fill="#2E7D32"/><circle cx="3" cy="-4" r="4.6" fill="#2E7D32"/><circle cx="0" cy="0" r="4.4" fill="#388E3C"/><circle cx="5" cy="0" r="3.6" fill="#2E7D32"/><circle cx="-5" cy="1" r="3.4" fill="#388E3C"/>`
-           + `<circle cx="-3" cy="-4" r=".9" fill="#6D4C41"/><circle cx="3" cy="-2" r=".9" fill="#6D4C41"/><circle cx="0" cy="-1" r=".7" fill="#5D4037"/><circle cx="4" cy="1" r=".7" fill="#5D4037"/>`;
+    case "floret": // couve-flor temperada (MR11) — cor vem do ART
+      return `<rect x="-1.6" y="0" width="3.2" height="7" rx="1.4" fill="#E8DDB5"/>`
+           + `<circle cx="-4" cy="-3" r="4.2" fill="${color}"/><circle cx="3" cy="-4" r="4.6" fill="${color}"/><circle cx="0" cy="0" r="4.4" fill="${color}" fill-opacity=".85"/><circle cx="5" cy="0" r="3.6" fill="${color}"/><circle cx="-5" cy="1" r="3.4" fill="${color}" fill-opacity=".85"/>`
+           + `<circle cx="-3" cy="-4" r=".9" fill="#C0392B" fill-opacity=".6"/><circle cx="3" cy="-2" r=".9" fill="#C0392B" fill-opacity=".6"/><circle cx="0" cy="-1" r=".7" fill="#8D6E63"/><circle cx="4" cy="1" r=".7" fill="#8D6E63"/>`;
     case "crescent": // cebola roxa — luas de tamanhos diferentes
       return `<g fill="none" stroke="${color}" stroke-linecap="round">`
            + `<path d="M-8 -2 a7 7 0 0 0 7 7" stroke-width="2.6"/>`
@@ -210,13 +238,19 @@ function shapeShrimp(color){
 // ---- put(): position a shape; if new, give it a staggered "sprinkle" toss ----
 let _order=0;
 let _mc=0;
+let _maxEnd=0;   // fim da última animação do passo atual (ms)
+let _pg=ANIM.portionGap; // pausa entre porções efetiva neste passo
+function track(delay, dur){ _maxEnd=Math.max(_maxEnd, (delay||0)+dur); }
+// atraso da peça i de n dentro de uma porção (nunca passa de ANIM.spread)
+function stagger(i, n){ return Math.round(i*ANIM.spread/Math.max(1,n)); }
 function put(markup, x, y, isNew, delay){
   const pos=`translate(${(+x).toFixed(1)},${(+y).toFixed(1)})`;
   const rot=(((Math.round((+x)*7+(+y)*13))%60)+60)%60 - 30;   // -30..29, stable per position
   const inner=`<g transform="rotate(${rot})">${markup}</g>`;
   if(!isNew) return `<g transform="${pos}">${inner}</g>`;
   const k=_order++;
-  const d=(delay==null)? k*28 : delay;            // explicit delay marks distinct portions
+  const d=(delay==null)? stagger(k,40) : delay;    // explicit delay marks distinct portions
+  track(d, ANIM.toss);
   const sx=((k%2)?1:-1)*(5+(k*29)%9);             // sideways scatter at start
   const sr=((k%2)?1:-1)*(18+(k*13)%28);           // tumble at start
   return `<g transform="${pos}"><g class="sprinkle" style="animation-delay:${d}ms;--sx:${sx}px;--sr:${sr}deg">${inner}</g></g>`;
@@ -233,6 +267,7 @@ function svgZigzag(color,isNew,seed=0,n=15){
     pts.push([SURF.cx + xn*SURF.rx, SURF.cy + yn*SURF.ry]);
   }
   const d = "M"+pts.map(p=>p[0].toFixed(1)+" "+p[1].toFixed(1)).join(" L");
+  if(isNew) track(0, ANIM.sauceDraw);
   return `<g transform="rotate(${seed*9} ${SURF.cx} ${SURF.cy})"><path pathLength="1" class="${isNew?'sauce-draw':''}" d="${d}" fill="none" stroke="${color}" stroke-opacity=".9" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></g>`;
 }
 // molho espiral — 3 voltas, de fora para dentro
@@ -243,6 +278,7 @@ function svgSpiral(color,isNew,seed=0){
     pts.push([SURF.cx + rf*SURF.rx*Math.cos(ang), SURF.cy + rf*SURF.ry*Math.sin(ang)]);
   }
   const d = "M"+pts.map(p=>p[0].toFixed(1)+" "+p[1].toFixed(1)).join(" L");
+  if(isNew) track(0, ANIM.sauceDraw);
   return `<g transform="rotate(${seed*47} ${SURF.cx} ${SURF.cy})"><path pathLength="1" class="${isNew?'sauce-draw':''}" d="${d}" fill="none" stroke="${color}" stroke-opacity=".9" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></g>`;
 }
 
@@ -254,7 +290,7 @@ function svgSesame(isNew){
     const black=(i%2===0);
     const fill=black?"#33312C":"#FBF6E9", stroke=black?"#000":"#D9CBA8";
     const seed=`<ellipse rx="1.8" ry="1.1" fill="${fill}" stroke="${stroke}" stroke-opacity=".5" transform="rotate(${i*40})"/>`;
-    dots+=put(seed,x,y,isNew);
+    dots+=put(seed,x,y,isNew,stagger(i,40));
   }
   return dots;
 }
@@ -302,18 +338,21 @@ function leafShape(color,s=1){
   return `<path d="M0 ${-7*s} q ${5*s} ${7*s} 0 ${14*s} q ${-5*s} ${-7*s} 0 ${-14*s} Z" fill="${color}" stroke="#000" stroke-opacity=".06"/><path d="M0 ${-5*s} V ${5*s}" stroke="#fff" stroke-opacity=".25" stroke-width=".7"/>`;
 }
 // base layer — grains (rice) or a bed of leaves (salad/spinach)
-function baseFill(item, isNew, secondary){
-  const a=ART[item]||{}, leaf=(a.kind==="leafMix"||a.kind==="leafSpinach");
-  let out= secondary ? "" : `<ellipse class="fadein" cx="${SURF.cx}" cy="${SURF.cy}" rx="${SURF.rx+2}" ry="${SURF.ry+2}" fill="${leaf?'#EAF3DE':'#FAF7EE'}" stroke="#EADFC8" stroke-width="1"/>`;
+function baseFill(item, isNew, secondary, count=1){
+  const pc=Math.max(1,count);
+  const pd=(i,n)=>{ const g=i%pc, idx=Math.floor(i/pc); return g*_pg + stagger(idx, Math.ceil(n/pc)); };  // porção g, peça idx
+  const a=ART[item]||{}, leaf=(a.kind==="leafMix"||a.kind==="leafSpinach"||a.kind==="leafIceberg");
+  if(isNew && !secondary) track(0, ANIM.fade);
+  let out= secondary ? "" : `<ellipse class="${isNew?'fadein':''}" cx="${SURF.cx}" cy="${SURF.cy}" rx="${SURF.rx+2}" ry="${SURF.ry+2}" fill="${leaf?'#EAF3DE':'#FAF7EE'}" stroke="#EADFC8" stroke-width="1"/>`;
   if(leaf){
-    const tones = a.kind==="leafSpinach" ? ["#2E5D2E","#357A38","#2F6B30"] : ["#7CB342","#AED581","#C5D86B","#9CCC65","#D4E157"];
+    const tones = a.kind==="leafSpinach" ? ["#2E5D2E","#357A38","#2F6B30"] : a.kind==="leafIceberg" ? ["#B9DC8A","#D5EBB0","#A5D16F","#E3F1C6"] : ["#7CB342","#AED581","#C5D86B","#9CCC65","#D4E157"];
     const N = a.kind==="leafSpinach" ? 26 : 26;
     for(let i=0;i<N;i++){ const ang=i*137.5*Math.PI/180, r=0.08+(i%6)*0.15; const x=SURF.cx+r*SURF.rx*Math.cos(ang), y=SURF.cy+r*SURF.ry*Math.sin(ang);
       const sc = 3.0 + ((i*37)%11)/10*1.5;   // mix e espinafre: 3.0–4.5, aleatório
-      out+=put(leafShape(tones[i%tones.length],sc), x, y, isNew, i*14); }
+      out+=put(leafShape(tones[i%tones.length],sc), x, y, isNew, pd(i,N)); }
   } else {
     const gc=a.color||"#E6D279";
-    for(let i=0;i<64;i++){ const ang=i*137.5*Math.PI/180, r=0.06+(i%8)*0.115; const x=SURF.cx+r*SURF.rx*Math.cos(ang)+((i*53)%7-3)*0.6, y=SURF.cy+r*SURF.ry*Math.sin(ang)+((i*29)%5-2)*0.6; out+=put(`<ellipse rx="2.4" ry="1.3" fill="${gc}" stroke="#D9C9A0" stroke-opacity=".4" transform="rotate(${(i*47)%180})"/>`, x, y, isNew, i*6); }
+    for(let i=0;i<64;i++){ const ang=i*137.5*Math.PI/180, r=0.06+(i%8)*0.115; const x=SURF.cx+r*SURF.rx*Math.cos(ang)+((i*53)%7-3)*0.6, y=SURF.cy+r*SURF.ry*Math.sin(ang)+((i*29)%5-2)*0.6; out+=put(`<ellipse rx="2.4" ry="1.3" fill="${gc}" stroke="#D9C9A0" stroke-opacity=".4" transform="rotate(${(i*47)%180})"/>`, x, y, isNew, pd(i,64)); }
   }
   return out;
 }
@@ -321,6 +360,11 @@ function baseFill(item, isNew, secondary){
 function shapeMiso(color){
   return `<g transform="scale(1.5)"><path d="M-9 7 V-3 a9 4 0 0 1 18 0 V7 Z" fill="${color||'#D9A441'}" stroke="#000" stroke-opacity=".1"/>`
        + `<circle cx="-3" cy="-1" r="1.1" fill="#7A4B1E"/><circle cx="3" cy="1" r="1.1" fill="#7A4B1E"/><circle cx="0" cy="3" r="1" fill="#8C5A2B"/><circle cx="4" cy="-2" r=".9" fill="#7A4B1E"/></g>`;
+}
+// feta crumble — pedaços brancos irregulares
+function shapeFeta(i=0){
+  const r=[0,25,-20,40,-35][i%5];
+  return `<g transform="rotate(${r})"><path d="M-3.2 -2.4 L1.8 -3.1 L3.4 -0.4 L2.2 2.8 L-1.6 3.2 L-3.6 0.6 Z" fill="#FFFFFF" stroke="#D8D2BE" stroke-width=".6"/><circle cx="-0.8" cy="-0.6" r=".5" fill="#E9E3CF"/></g>`;
 }
 // baked halloumi — cubos beige com pontos tostados
 function shapeHalloumi(){
@@ -339,6 +383,7 @@ function cShape(kind,i){
     case "baconBit":  return `<g transform="rotate(-12)"><rect x="-5" y="-1.8" width="10" height="3.6" rx="1.8" fill="#8C3B2B"/><rect x="-5" y="-1.8" width="10" height="1.1" fill="#E8C9B0"/><rect x="-5" y="0.6" width="10" height="1" fill="#C24A33"/></g>`;
     case "crouton":   return `<rect x="-3" y="-3" width="6" height="6" rx="1.2" fill="#E4C98F" stroke="#000" stroke-opacity=".08"/><circle cx="-1" cy="-1" r=".7" fill="#A9762F" fill-opacity=".7"/><circle cx="1.5" cy="1" r=".6" fill="#A9762F" fill-opacity=".7"/>`;
     case "lime":      return `<g transform="scale(4)"><path d="M-6 0 a6 6 0 0 1 12 0 Z" fill="#3F7A2E"/><path d="M-4.2 0 a4.2 4.2 0 0 1 8.4 0 Z" fill="#D8E66A"/><path d="M0 0 v-3.8 M-2 0 l-1.4 -3 M2 0 l1.4 -3" stroke="#3F7A2E" stroke-width=".5" opacity=".6"/></g>`;
+    case "chip":      return `<ellipse rx="3.4" ry="3" fill="#F3D36B" stroke="#C9A227" stroke-width=".5"/><circle cx=".6" cy="-.4" r=".9" fill="#E0B94A" fill-opacity=".7"/>`;
     case "walnut":    return `<path d="M-3 -2 L1 -3 L3 0 L1 3 L-3 2 Z" fill="#7A4B25"/><path d="M-3 -2 L1 -3 L3 0" fill="none" stroke="#B07A3E" stroke-width=".6"/>`;
     default:          return `<circle r="2" fill="#C9A227"/>`;
   }
@@ -361,7 +406,7 @@ function renderBowlInner(steps, current, zigLines, isSalad, scale, animatingStep
   let baseItems=[], greens=[], proteins=[], baseDrizzles=[], drizzles=[], crispy=[], showSesame=false, sesameNew=false;
   for(let i=0;i<current;i++){
     const st=steps[i], art=ART[st.item]||{kind:"none"}, isNew=(newStepIdx !== null && i===newStepIdx);
-    if(st.phase==="base"){ baseItems.push({item:st.item, isNew}); }
+    if(st.phase==="base"){ baseItems.push({item:st.item, isNew, count:st.count}); }
     else if(st.phase==="greens"){
       if(st.item==="Hummus"){ for(let c=0;c<st.count;c++) proteins.push({kind:art.kind,color:art.color,isNew}); }   // hummus = proteína (centro)
       else { for(let c=0;c<st.count;c++) greens.push({kind:art.kind,color:art.color,isNew}); }
@@ -373,10 +418,13 @@ function renderBowlInner(steps, current, zigLines, isSalad, scale, animatingStep
     else if(st.phase==="sesame"){ if(st.item==="Sim"){ showSesame=true; sesameNew=isNew; } }
   }
 
-  _order=0; _mc=0;                             // restart the sprinkle stagger each step
-  const GAP=260, INTRA=30;                      // GAP = pause between distinct portions
+  _order=0; _mc=0; _maxEnd=0;                  // restart the sprinkle stagger each step
+  const newStep = (newStepIdx!==null && newStepIdx<current) ? steps[newStepIdx] : null;
+  const newCount = newStep ? Math.max(1, newStep.count||1) : 1;
+  _pg = Math.min(ANIM.portionGap, Math.floor(ANIM.maxPortionsSpan/newCount));
+  const GAP=_pg;                                // pausa entre porções distintas
   let contents = "";
-  baseItems.forEach((b,i)=> contents += baseFill(b.item, b.isNew, i>0));
+  baseItems.forEach((b,i)=> contents += baseFill(b.item, b.isNew, i>0, b.count));
   // MOLHO DA BASE — sobre a base, por baixo dos greens/proteína
   baseDrizzles.sort((a,b)=>(a.pattern==="spiral"?0:1)-(b.pattern==="spiral"?0:1));
   baseDrizzles.forEach((d,i)=> contents += (d.pattern==="spiral" ? svgSpiral(d.color,d.isNew,i) : svgZigzag(d.color,d.isNew,i,zigLines)));
@@ -395,7 +443,7 @@ function renderBowlInner(steps, current, zigLines, isSalad, scale, animatingStep
       const base = p.isNew ? npc*GAP : 0; if(p.isNew) npc++;
       protShapes(p).forEach((m,c)=> scatter.push({m, isNew:p.isNew, base, sub:c}));
     });
-    scatter.forEach((it,i)=>{ const a=i*137.5*Math.PI/180, r=0.1+(i%6)*0.14; const pos=ptOnEllipse(a,r,3); contents+=put(it.m,pos.x,pos.y,it.isNew, it.base+it.sub*16); });
+    scatter.forEach((it,i)=>{ const a=i*137.5*Math.PI/180, r=0.1+(i%6)*0.14; const pos=ptOnEllipse(a,r,3); contents+=put(it.m,pos.x,pos.y,it.isNew, it.base+stagger(it.sub,4)); });
   } else {
     // HOUSE → greens em fatias iguais; proteína no centro
     const step = totalGreens>0 ? (2*Math.PI/totalGreens) : 0;
@@ -403,15 +451,16 @@ function renderBowlInner(steps, current, zigLines, isSalad, scale, animatingStep
     greens.forEach((g,idx)=>{
       const a0=startA+idx*step, a1=startA+(idx+1)*step, amid=(a0+a1)/2;
       const base = g.isNew ? gp*GAP : 0;
+      if(g.isNew) track(base, ANIM.fade);
       contents += `<path class="${g.isNew?'fadein':''}" style="${g.isNew?`animation-delay:${base}ms`:''}" d="${sectorPath(a0,a1,RI,RO)}" fill="${g.color}" fill-opacity=".7" stroke="#fff" stroke-opacity=".55" stroke-width="1.2"/>`;
       if(g.kind==="dome"){
         const pos=ptOnEllipse(amid,(RI+RO)/2,5);
         contents += put(`<g transform="scale(1.5)">${gShape(g.kind,g.color)}</g>`, pos.x, pos.y, g.isNew, base);
       } else if(g.kind==="strawberry"){              // morango — 4 fatias distintas por porção
-        for(let s=0;s<4;s++){ const aa=a0+(a1-a0)*(s+0.5)/4; const rr=RI+0.12+(s%2)*0.34; const pos=ptOnEllipse(aa, rr, 4); contents += put(gShape(g.kind,g.color), pos.x, pos.y, g.isNew, base + s*45); }
+        for(let s=0;s<4;s++){ const aa=a0+(a1-a0)*(s+0.5)/4; const rr=RI+0.12+(s%2)*0.34; const pos=ptOnEllipse(aa, rr, 4); contents += put(gShape(g.kind,g.color), pos.x, pos.y, g.isNew, base + stagger(s,4)); }
       } else {
         const spots=fillSector(a0,a1,RI+0.04,RO-0.03);
-        spots.forEach((pt,si)=> contents += put(gShape(g.kind,g.color), pt.x, pt.y, g.isNew, base + si*15));
+        spots.forEach((pt,si)=> contents += put(gShape(g.kind,g.color), pt.x, pt.y, g.isNew, base + stagger(si,spots.length)));
       }
       if(g.isNew) gp++;
     });
@@ -419,23 +468,27 @@ function renderBowlInner(steps, current, zigLines, isSalad, scale, animatingStep
     const pn=proteins.length;
     if(pn>0 && proteins.every(p=>p.kind==="shrimp")){
       const col=proteins[0].color, anyNew=proteins.some(p=>p.isNew);
+      if(anyNew) track(0, ANIM.fade);
       contents += `<path class="${anyNew?'fadein':''}" d="${sectorPath(-Math.PI/2,-Math.PI/2+2*Math.PI,0,RI+0.02)}" fill="${col}" fill-opacity=".92" stroke="#fff" stroke-opacity=".4" stroke-width="1"/>`;
-      proteins.forEach((p,u)=>{ const a=u*137.5*Math.PI/180, r=0.1+(u%4)*0.13; const pos=ptOnEllipse(a,r,4); contents+=put(shapeShrimp(p.color),pos.x,pos.y,p.isNew, u*26); });
+      proteins.forEach((p,u)=>{ const a=u*137.5*Math.PI/180, r=0.1+(u%4)*0.13; const pos=ptOnEllipse(a,r,4); contents+=put(shapeShrimp(p.color),pos.x,pos.y,p.isNew, u*GAP); });
     } else {
       const stepP = pn>0 ? 2*Math.PI/pn : 0;
       let ppi=0;
       proteins.forEach((p,idx)=>{
         const a0=-Math.PI/2+idx*stepP, a1=-Math.PI/2+(idx+1)*stepP;
         const base = p.isNew ? ppi*GAP : 0;
+        if(p.isNew) track(base, ANIM.fade);
         contents += `<path class="${p.isNew?'fadein':''}" style="${p.isNew?`animation-delay:${base}ms`:''}" d="${sectorPath(a0,a1,0,RI+0.02)}" fill="${p.color}" fill-opacity=".92" stroke="#fff" stroke-opacity=".4" stroke-width="1"/>`;
         if(p.kind==="strips"){
-          for(let k=0;k<3;k++){ const ua=a0+(a1-a0)*(k+0.5)/3; const pos=ptOnEllipse(ua,0.18,4); contents+=put(shapeStrips(p.color),pos.x,pos.y,p.isNew, base+k*30); }
+          for(let k=0;k<3;k++){ const ua=a0+(a1-a0)*(k+0.5)/3; const pos=ptOnEllipse(ua,0.18,4); contents+=put(shapeStrips(p.color),pos.x,pos.y,p.isNew, base+stagger(k,3)); }
         } else if(p.kind==="misoSalmon"){
-          for(let k=0;k<2;k++){ const ua=a0+(a1-a0)*(k+0.5)/2; const pos=ptOnEllipse(ua,0.15,4); contents+=put(shapeMiso(p.color),pos.x,pos.y,p.isNew, base+k*30); }
+          for(let k=0;k<2;k++){ const ua=a0+(a1-a0)*(k+0.5)/2; const pos=ptOnEllipse(ua,0.15,4); contents+=put(shapeMiso(p.color),pos.x,pos.y,p.isNew, base+stagger(k,3)); }
         } else if(p.kind==="halloumi"){
-          for(let k=0;k<3;k++){ const ua=a0+(a1-a0)*(k+0.5)/3; const rr=(k===1)?0.10:0.26; const pos=ptOnEllipse(ua,rr,4); contents+=put(shapeHalloumi(),pos.x,pos.y,p.isNew, base+k*30); }
+          for(let k=0;k<3;k++){ const ua=a0+(a1-a0)*(k+0.5)/3; const rr=(k===1)?0.10:0.26; const pos=ptOnEllipse(ua,rr,4); contents+=put(shapeHalloumi(),pos.x,pos.y,p.isNew, base+stagger(k,3)); }
+        } else if(p.kind==="crumble"){
+          for(let k=0;k<5;k++){ const ua=a0+(a1-a0)*(k+0.5)/5; const rr=[0.08,0.22,0.12,0.28,0.18][k]; const pos=ptOnEllipse(ua,rr,4); contents+=put(shapeFeta(k),pos.x,pos.y,p.isNew, base+stagger(k,5)); }
         } else if(p.kind==="scoop"){
-          for(let k=0;k<3;k++){ const ua=a0+(a1-a0)*(k+0.5)/3; const rr=(k===1)?0.10:0.26; const pos=ptOnEllipse(ua,rr,4); contents+=put(shapeScoop(p.color),pos.x,pos.y,p.isNew, base+k*30); }
+          for(let k=0;k<3;k++){ const ua=a0+(a1-a0)*(k+0.5)/3; const rr=(k===1)?0.10:0.26; const pos=ptOnEllipse(ua,rr,4); contents+=put(shapeScoop(p.color),pos.x,pos.y,p.isNew, base+stagger(k,3)); }
         } else {
           const mk = p.kind==="dome" ? `<g transform="scale(1.5)">${gShape(p.kind,p.color)}</g>` : gShape(p.kind,p.color);
           const pos=ptOnEllipse((a0+a1)/2,0.14,4); contents+=put(mk,pos.x,pos.y,p.isNew,base);
@@ -450,18 +503,28 @@ function renderBowlInner(steps, current, zigLines, isSalad, scale, animatingStep
   drizzles.forEach((d,i)=> contents += (d.pattern==="spiral" ? svgSpiral(d.color,d.isNew,i) : svgZigzag(d.color,d.isNew,i,zigLines)));
 
   // CRISPY (por cima dos molhos)
-  const CRISPY_COUNT={onionBits:20,chilli:20,almond:20,wasabi:20,nori:5,baconBit:10,crouton:10,lime:1,walnut:10};
-  let ci=0;
+  const CRISPY_COUNT={onionBits:20,chilli:20,almond:20,wasabi:20,nori:5,baconBit:10,crouton:10,lime:1,walnut:10,chip:10};
+  let ci=0, cpi=0;
   crispy.forEach(cb=>{
+    const cbase = cb.isNew ? (cpi++)*GAP : 0;
     const count = CRISPY_COUNT[cb.kind] ?? 10;
-    for(let j=0;j<count;j++){ const a=ci*137.5*Math.PI/180, r= cb.kind==="lime"?0.5:(0.14+(ci%5)*0.16); const pos=ptOnEllipse(a,r,7); contents+=put(cShape(cb.kind,j),pos.x,pos.y,cb.isNew, j*20); ci++; }
+    for(let j=0;j<count;j++){ const a=ci*137.5*Math.PI/180, r= cb.kind==="lime"?0.5:(0.14+(ci%5)*0.16); const pos=ptOnEllipse(a,r,7); contents+=put(cShape(cb.kind,j),pos.x,pos.y,cb.isNew, cbase+stagger(j,count)); ci++; }
   });
 
   // SÉSAMO (por cima dos crispy)
   if(showSesame) contents += svgSesame(sesameNew);
 
+  // SELO ×n — conta as porções do passo novo, uma a uma
+  if(newStep && ["base","greens","protein","crispy"].includes(newStep.phase) && newStep.item!=="Não leva"){
+    for(let i=0;i<newCount;i++){
+      const last=i===newCount-1, delay=i*GAP, dur= last ? ANIM.badgeLast : GAP;
+      track(delay, dur);
+      contents += `<g class="badge ${last?'badge-last':'badge-step'}" style="animation-delay:${delay}ms;animation-duration:${dur}ms"><rect x="166" y="4" width="30" height="18" rx="9" fill="#F3E39F" stroke="#080D09" stroke-width="1.5"/><text x="181" y="17" text-anchor="middle" font-size="11" font-weight="800" font-family="sans-serif" fill="#080D09">×${i+1}</text></g>`;
+    }
+  }
+
   const shell = bowlShell(scale, isSalad);
-  return shell.replace('<g id="CONTENTS"></g>', '<g id="CONTENTS">'+contents+'</g>');
+  return { html: shell.replace('<g id="CONTENTS"></g>', '<g id="CONTENTS">'+contents+'</g>'), duration: newStep ? _maxEnd : 0 };
 }
 
 
@@ -469,45 +532,62 @@ function renderBowlInner(steps, current, zigLines, isSalad, scale, animatingStep
 let _cssDone = false;
 function ensureCSS(){ if (_cssDone || typeof document === "undefined") return; _cssDone = true; const s = document.createElement("style"); s.textContent = CSS; document.head.appendChild(s); }
 export interface BowlColumnStep { phase: string; item: string; count: number; }
-export default function UniversityBowl({ steps, step, zigLines = 15, isSalad = false, scale = 1, className = "" }:{
+export default function UniversityBowl({ steps, step, zigLines = 15, isSalad = false, scale = 1, className = "", replayToken = 0, onAnimatingChange }:{
   steps: BowlColumnStep[]; step: number; zigLines?: number; isSalad?: boolean; scale?: number; className?: string;
+  replayToken?: number;                               // muda → repete a animação do último passo ("Rever passo")
+  onAnimatingChange?: (animating: boolean) => void;   // avisa quando a animação começa/termina (bloqueio do botão)
 }) {
   ensureCSS();
 
-  // State to track the step currently performing its finite entry animation
-  const [animatingStep, setAnimatingStep] = useState<number | null>(null);
-  const prevStepRef = useRef<number>(step);
+  const reducedMotion = typeof window !== "undefined" && !!window.matchMedia
+    && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  useEffect(() => {
-    if (step > prevStepRef.current) {
-      // Step incremented: trigger a single-flight animation for the newly added step
-      const targetStep = step - 1;
-      setAnimatingStep(targetStep);
-      prevStepRef.current = step;
+  // Passo a animar + id único (o id só muda quando COMEÇA uma animação → remount do SVG reinicia o CSS).
+  // Quando a animação termina, o SVG NÃO é trocado: as peças já estão na posição final (sem "piscar").
+  const [anim, setAnim] = useState<{ idx: number; id: number } | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [prevStep, setPrevStep] = useState(step);
+  const [prevReplay, setPrevReplay] = useState(replayToken);
+  const [playId, setPlayId] = useState(0);
 
-      const timer = setTimeout(() => {
-        setAnimatingStep(curr => (curr === targetStep ? null : curr));
-      }, 750);
-      return () => clearTimeout(timer);
-    } else {
-      // Step decremented, reset, or unchanged: ingredients are static
-      prevStepRef.current = step;
-      setAnimatingStep(null);
-    }
-  }, [step]);
+  // Ajuste de estado durante o render (padrão React): evita um frame com o ingrediente já pronto antes de animar
+  if (step !== prevStep) {
+    setPrevStep(step);
+    if (step > prevStep && !reducedMotion) { setAnim({ idx: step - 1, id: playId + 1 }); setPlayId(playId + 1); setBusy(true); }
+    else { setAnim(null); setBusy(false); }                        // voltar / reiniciar → estático
+  } else if (replayToken !== prevReplay) {
+    setPrevReplay(replayToken);
+    if (step > 0 && !reducedMotion) { setAnim({ idx: step - 1, id: playId + 1 }); setPlayId(playId + 1); setBusy(true); }
+  }
 
-  const inner = useMemo(
-    () => renderBowlInner(steps, step, zigLines, isSalad, scale, animatingStep),
-    [steps, step, zigLines, isSalad, scale, animatingStep]
+  const rendered = useMemo(
+    () => renderBowlInner(steps, step, zigLines, isSalad, scale, anim ? anim.idx : null),
+    [steps, step, zigLines, isSalad, scale, anim]
   );
+
+  // Liberta o botão só depois da ÚLTIMA peça (duração calculada)
+  useEffect(() => {
+    if (!anim || !busy) return;
+    const t = setTimeout(() => setBusy(false), rendered.duration + ANIM.safety);
+    return () => clearTimeout(t);
+  }, [anim, busy, rendered.duration]);
+
+  // Mesmo objeto enquanto o HTML não muda: o React 19 reescreve o innerHTML sempre que recebe um objeto novo,
+  // o que reiniciava as animações a meio (o "piscar") quando o ecrã pai voltava a renderizar.
+  const htmlProp = useMemo(() => ({ __html: rendered.html }), [rendered.html]);
+
+  const cbRef = useRef(onAnimatingChange);
+  cbRef.current = onAnimatingChange;
+  useEffect(() => { cbRef.current?.(busy); }, [busy]);
+  useEffect(() => () => { cbRef.current?.(false); }, []);
 
   return (
     <svg 
+      key={anim ? `a${anim.id}` : "static"}  /* só muda ao começar uma animação */
       viewBox="0 0 200 175" 
       className={"uni-sprinkle " + className} 
       style={{ width: "100%" }} 
-      dangerouslySetInnerHTML={{ __html: inner }} 
-      onAnimationEnd={() => setAnimatingStep(null)}
+      dangerouslySetInnerHTML={htmlProp} 
     />
   );
 }

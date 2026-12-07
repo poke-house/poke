@@ -52,7 +52,7 @@ export function calculateCustomBowlPrice(
     const proteins = customPhase === 6 ? currentSelections : (allSelections.protein || []);
     const proteinLimit = size === "Large" ? 3 : 2;
     proteins.forEach((item: string, idx: number) => {
-        const isExpensive = item === "Salmão Braseado" || item === "Miso Glazed Salmon";
+        const isExpensive = item === "Salmão Braseado";
         if (idx >= proteinLimit) {
             const cost = isExpensive ? 2.00 : 1.50; // Extra standard is 1.50, extra premium is 2.00
             extraAddons += cost;

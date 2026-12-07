@@ -1,7 +1,7 @@
 import React, { useEffect, useState, useRef } from 'react';
 import { useCustomBowl } from './useCustomBowl';
 import { calculateCustomBowlPrice, CUSTOM_STEPS } from './customBowl.utils';
-import { INGREDIENTS_DB } from '../../constants';
+import { INGREDIENTS_DB, CYO_HIDDEN_ITEMS } from '../../constants';
 import { IconArrowLeft, IconArrowRight, IconHome, IconCheck, IconX, IconBowl } from '../../components/Icons';
 import { PopupModal } from '../../components/Modals';
 import { MessageBubble } from '../../components/MessageBubble';
@@ -304,7 +304,7 @@ export function CustomBowlMode({
                 return (
                     <div className="flex flex-col h-full animate-fade-in" id="cb-step-5">
                         {renderGreenSection(t('sec_naturals'), ["Hummus", "Abacaxi", "Edamame", "Tomate Cherry", "Couve roxa", "Courgette", "Cenoura", "Grana Padano", "Pepino", "Feta", "Azeitonas", "Cebola Roxa", "Morangos"])}
-                        {renderGreenSection(t('sec_cooked'), ["Batata Doce com Alecrim", "Brócolis", "Milho", "Espargos Grelhados"])}
+                        {renderGreenSection(t('sec_cooked'), ["Batata Doce com Alecrim", "Couve-Flor Temperada", "Abóbora Assada", "Milho"])}
                         {renderGreenSection(t('sec_premium'), ["Abacate", "Guacamole", "Philadelphia", "Wakame", "Manga"])}
                     </div>
                 );
@@ -312,9 +312,9 @@ export function CustomBowlMode({
                 return (
                     <div className="flex flex-col h-full animate-fade-in" id="cb-step-6">
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                            {INGREDIENTS_DB.proteins.filter(p => p !== "Wakame").map(ing => {
+                            {INGREDIENTS_DB.proteins.filter(p => p !== "Wakame" && p !== "Feta").map(ing => { /* Feta: proteína só na Roasted Pumpkin & Feta; no CYO continua nos greens */
                                 const isSelected = currentSelections.includes(ing);
-                                const isExpensive = ing === "Salmão Braseado" || ing === "Miso Glazed Salmon";
+                                const isExpensive = ing === "Salmão Braseado";
                                 return (
                                     <button
                                         key={ing}
@@ -386,7 +386,7 @@ export function CustomBowlMode({
                 return (
                     <div className="flex flex-col h-full animate-fade-in" id="cb-step-8">
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                            {INGREDIENTS_DB.crispies.map(ing => {
+                            {INGREDIENTS_DB.crispies.filter(c => !CYO_HIDDEN_ITEMS.includes(c)).map(ing => {
                                 const isSelected = currentSelections.includes(ing);
                                 return (
                                     <button

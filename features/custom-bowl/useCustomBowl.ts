@@ -126,7 +126,7 @@ export function useCustomBowl(): UseCustomBowlResult {
         if (type === 'base' && item === "Espinafres") {
             return popupTrigger(t('popup_base_oil'));
         }
-        if (type === 'base' && item === "Mix Salad") {
+        if (type === 'base' && item === "Alface") {
             return popupTrigger(t('popup_base_vinaigrette'));
         }
         if (type === 'green') {
@@ -153,7 +153,7 @@ export function useCustomBowl(): UseCustomBowlResult {
         }
         if (type === 'protein') {
             const limit = size === "Large" ? 3 : 2;
-            const isExpensive = item === "Salmão Braseado" || item === "Miso Glazed Salmon";
+            const isExpensive = item === "Salmão Braseado";
             if (currentSelections.length >= limit) {
                 return popupTrigger(t('popup_generic_extra', { val: isExpensive ? '2.00' : '1.50' }));
             } else if (isExpensive) {

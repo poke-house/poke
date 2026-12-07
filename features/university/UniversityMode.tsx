@@ -50,6 +50,19 @@ export function UniversityMode({
     // UI toggles
     const [isAddedListOpen, setIsAddedListOpen] = useState(false);
     const [showFullRecipeSheet, setShowFullRecipeSheet] = useState(false);
+    const [bowlAnimating, setBowlAnimating] = useState(false); // bloqueia "Adicionar" até a animação acabar
+    const [replayToken, setReplayToken] = useState(0);         // "Rever passo"
+    const [pendingFinish, setPendingFinish] = useState(false); // último passo: espera a animação antes do ecrã final
+
+    // Só mostra o ecrã final depois de a animação do último ingrediente (ex. sésamo, nozes) terminar
+    useEffect(() => {
+        if (!pendingFinish || bowlAnimating) return;
+        const t = setTimeout(() => {
+            setPendingFinish(false);
+            setGameState('UNIVERSITY_SUCCESS');
+        }, 450);
+        return () => clearTimeout(t);
+    }, [pendingFinish, bowlAnimating]);
     const [showExitConfirm, setShowExitConfirm] = useState(false);
     const exitModalRef = useRef<HTMLDivElement>(null);
 
@@ -170,6 +183,7 @@ export function UniversityMode({
     };
 
     const handleExit = () => {
+        setPendingFinish(false);
         resetUniversity();
         setDraftRecipe(null);
         setDraftSize(null);
@@ -289,9 +303,9 @@ export function UniversityMode({
     };
 
     const handleAdvanceMemory = () => {
-        if (!memStepValidated) return;
+        if (!memStepValidated || bowlAnimating || pendingFinish) return;
         advanceMemoryStep(() => {
-            setGameState('UNIVERSITY_SUCCESS');
+            setPendingFinish(true);
         });
     };
 
@@ -304,6 +318,9 @@ export function UniversityMode({
                 return isEn ? 'Run blender' : 'Aplicar no blender';
             }
             return isEn ? 'Add to cup' : 'Adicionar ao copo';
+        }
+        if (currentStep.phase === 'sesame' && currentStep.rawItem === 'Não') {
+            return isEn ? 'Confirm: no sesame' : 'Confirmar: sem sésamo';
         }
         return isEn ? 'Add to bowl' : 'Adicionar à bowl';
     };
@@ -343,14 +360,28 @@ export function UniversityMode({
             return renderSmoothieCup(addedItems.length, activeSteps.length);
         }
         return (
-            <div className="w-36 h-36 sm:w-44 sm:h-44 md:w-56 md:h-56 mx-auto">
-                <UniversityBowl
-                    steps={bowlStepsForIllustration}
-                    step={completedIllustrationCount}
-                    isSalad={selectedRecipe.category === 'GREEN'}
-                    scale={1}
-                    zigLines={selectedSize === 'Large' ? 20 : 15}
-                />
+            <div className="flex flex-col items-center gap-2">
+                <div className="w-36 h-36 sm:w-44 sm:h-44 md:w-56 md:h-56 mx-auto">
+                    <UniversityBowl
+                        steps={bowlStepsForIllustration}
+                        step={completedIllustrationCount}
+                        isSalad={selectedRecipe.category === 'GREEN'}
+                        scale={1}
+                        zigLines={selectedSize === 'Large' ? 20 : 15}
+                        replayToken={replayToken}
+                        onAnimatingChange={setBowlAnimating}
+                    />
+                </div>
+                {completedIllustrationCount > 0 && (
+                    <button
+                        type="button"
+                        onClick={() => setReplayToken((n) => n + 1)}
+                        disabled={bowlAnimating}
+                        className="text-xs font-functional uppercase tracking-wider text-brand-charcoal bg-white border-2 border-brand-charcoal rounded-full px-3 py-1.5 shadow-[2px_2px_0px_#080D09] hover:bg-brand-butter/60 active:translate-y-0.5 transition-all cursor-pointer disabled:opacity-50 disabled:cursor-wait min-h-[36px]"
+                    >
+                        ↻ {isEn ? 'Replay step' : 'Rever passo'}
+                    </button>
+                )}
             </div>
         );
     };
@@ -674,14 +705,16 @@ export function UniversityMode({
                                         <div className="space-y-2.5 pt-1">
                                             <button
                                                 type="button"
+                                                disabled={bowlAnimating || pendingFinish}
+                                                aria-busy={bowlAnimating || pendingFinish}
                                                 onClick={() =>
-                                                    advanceGuidedStep(false, () => {
-                                                        setGameState('UNIVERSITY_SUCCESS');
+                                                    !bowlAnimating && !pendingFinish && advanceGuidedStep(false, () => {
+                                                        setPendingFinish(true);
                                                     })
                                                 }
-                                                className="w-full py-3.5 px-4 rounded-2xl border-2 border-brand-charcoal bg-brand-butter hover:bg-brand-butter/90 text-brand-charcoal font-functional text-base sm:text-lg uppercase tracking-wider shadow-[4px_4px_0px_#080D09] active:translate-y-0.5 transition-all cursor-pointer flex items-center justify-center gap-2 min-h-[48px]"
+                                                className="w-full py-3.5 px-4 rounded-2xl border-2 border-brand-charcoal bg-brand-butter hover:bg-brand-butter/90 text-brand-charcoal font-functional text-base sm:text-lg uppercase tracking-wider shadow-[4px_4px_0px_#080D09] active:translate-y-0.5 transition-all cursor-pointer flex items-center justify-center gap-2 min-h-[48px] disabled:opacity-60 disabled:cursor-wait"
                                             >
-                                                <span>{getGuidedButtonLabel()}</span>
+                                                <span>{bowlAnimating || pendingFinish ? (isEn ? 'Adding…' : 'A adicionar…') : getGuidedButtonLabel()}</span>
                                                 <IconArrowRight size={18} />
                                             </button>
 
@@ -909,7 +942,8 @@ export function UniversityMode({
                                                 <button
                                                     type="button"
                                                     onClick={handleAdvanceMemory}
-                                                    className="w-full py-3.5 px-4 rounded-2xl border-2 border-brand-charcoal bg-brand-olives hover:bg-brand-olives/90 text-brand-charcoal font-functional text-base uppercase tracking-wider shadow-[4px_4px_0px_#080D09] active:translate-y-0.5 transition-all cursor-pointer flex items-center justify-center gap-2 min-h-[48px]"
+                                                    disabled={bowlAnimating}
+                                                    className="w-full py-3.5 px-4 rounded-2xl border-2 border-brand-charcoal bg-brand-olives hover:bg-brand-olives/90 text-brand-charcoal font-functional text-base uppercase tracking-wider shadow-[4px_4px_0px_#080D09] active:translate-y-0.5 transition-all cursor-pointer flex items-center justify-center gap-2 min-h-[48px] disabled:opacity-60 disabled:cursor-wait"
                                                 >
                                                     <span>
                                                         {currentStepIndex < activeSteps.length - 1

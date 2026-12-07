@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { GameState, Recipe, PaPersona, Language, BilingualMessage, RecipePhaseKey, Variant } from './types';
 import { 
     RECIPES, INGREDIENTS_DB, THEMES, SUCCESS_MESSAGES, FAIL_MESSAGES, 
-    PHASES_BOWL, PHASES_SMOOTHIE, CHANGELOG
+    PHASES_BOWL, PHASES_SMOOTHIE, CHANGELOG, MENU_VERSION
 } from './constants';
 import { TRANSLATIONS, TranslationKey } from './translations';
 import { playSound } from './utils/sound';
@@ -575,7 +575,7 @@ function App() {
                             className="text-xs font-functional text-brand-burgundy bg-brand-sorbet px-3 py-1.5 rounded-full border-2 border-brand-burgundy hover:bg-brand-sorbet/90 transition-all shadow-[2px_2px_0px_#561621] uppercase active:translate-y-0.5 cursor-pointer flex items-center gap-1.5"
                         >
                             <History size={14} />
-                            <span>{CHANGELOG[0].version} BETA</span>
+                            <span>{CHANGELOG[0].version} BETA · {MENU_VERSION.code}</span>
                         </button>
                     </div>
                 </div>
@@ -658,7 +658,7 @@ function App() {
                         className="text-xs font-functional text-brand-burgundy bg-brand-sorbet px-3 py-1.5 rounded-full border-2 border-brand-burgundy hover:bg-brand-sorbet/90 transition-all shadow-[2px_2px_0px_#561621] uppercase active:translate-y-0.5 cursor-pointer flex items-center gap-1.5 shrink-0"
                     >
                         <History size={13} />
-                        <span>{CHANGELOG[0].version} BETA</span>
+                        <span>{CHANGELOG[0].version} BETA · {MENU_VERSION.code}</span>
                     </button>
                 </div>
             </div>
@@ -723,6 +723,12 @@ function App() {
                                 <div className="home-hero__copy">
                                     <span className="eyebrow text-sm text-brand-burgundy font-black mb-2 tracking-widest">
                                         {t('home_hero_eyebrow')}
+                                    </span>
+                                    <span
+                                        className="self-start inline-flex items-center gap-1.5 text-[11px] font-functional font-bold uppercase tracking-wider text-brand-charcoal bg-brand-butter border-2 border-brand-charcoal rounded-full px-3 py-1 mb-3 shadow-[2px_2px_0px_#080D09]"
+                                        title={`${MENU_VERSION.label} · ${MENU_VERSION.season} · go-live ${MENU_VERSION.goLive}`}
+                                    >
+                                        📋 {t('menu_version_label')}: {MENU_VERSION.code} · {MENU_VERSION.season}
                                     </span>
                                     <h1 className="hero-title text-brand-charcoal font-black">
                                         {t('home_hero_title')}

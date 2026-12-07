@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { IconList, IconX, IconClock, IconTrophy } from './Icons';
-import { CHANGELOG } from '../constants';
+import { CHANGELOG, MENU_VERSION } from '../constants';
 import { RushScore } from '../types';
 import { TranslationKey } from '../translations';
 
@@ -121,6 +121,11 @@ export const ChangelogModal = ({ onClose, t }: { onClose: () => void; t: (key: T
                 </button>
             </div>
             
+            <div className="mb-6 rounded-xl border-2 border-brand-charcoal bg-brand-butter px-4 py-3 text-sm font-body text-brand-charcoal">
+                <span className="font-bold">📋 {MENU_VERSION.label} ({MENU_VERSION.code})</span>
+                <span className="block text-xs opacity-80">{MENU_VERSION.season} · go-live {MENU_VERSION.goLive}</span>
+            </div>
+
             <div className="space-y-6">
                 {CHANGELOG.slice(0, 5).map((item, index) => (
                     <div key={index} className="border-l-4 border-brand-mochi pl-4 py-1">

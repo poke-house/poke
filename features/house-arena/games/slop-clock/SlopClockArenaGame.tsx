@@ -114,8 +114,8 @@ export const SlopClockArenaGame: React.FC<SlopClockArenaGameProps> = ({
   const options = useMemo(() => {
     if (!currentPhase || fullList.length <= MAX_OPTIONS_PER_PHASE) return fullList;
 
-    // Always include the correct answers
-    const mustInclude = requiredForPhase.filter((x) => fullList.includes(x));
+    // Always include the correct answers (even recipe-only items like "Lima" or "Não leva" that are not in the CYO list)
+    const mustInclude = requiredForPhase;
     // Fill the rest with distractors (not already included)
     const distractors = fullList.filter((x) => !mustInclude.includes(x));
 
