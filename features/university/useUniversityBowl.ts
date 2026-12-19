@@ -614,7 +614,6 @@ export function useUniversityBowl(): UseUniversityBowlResult {
             if (currentStepIndex < memorySteps.length - 1) {
                 setCurrentStepIndex((prev) => prev + 1);
             } else {
-                playSound('happy');
                 if (window.confetti) {
                     window.confetti({ particleCount: 120, spread: 75, origin: { y: 0.6 } });
                 }

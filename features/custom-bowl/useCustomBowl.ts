@@ -1,7 +1,7 @@
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import { PaPersona, BilingualMessage } from '../../types';
 import { PA_NAMES, PA_EMOJIS, FINAL_CUSTOM_PHRASES } from '../../constants';
-import { playSound } from '../../utils/sound';
+import { playSound, playVictorySound, stopVictorySound } from '../../utils/sound';
 
 export interface UseCustomBowlResult {
     customPhase: number;
@@ -29,8 +29,13 @@ export function useCustomBowl(): UseCustomBowlResult {
     const [allSelections, setAllSelections] = useState<Record<string, string | string[]>>({});
     const [resultMessage, setResultMessage] = useState<BilingualMessage>({ pt: "", en: "" });
     const [showPopup, setShowPopup] = useState<{ msg: string; callback: () => void } | null>(null);
+    const completionRunIdRef = useRef<number>(0);
+    const hasFinishedOrderRef = useRef<boolean>(false);
 
     const startCustomBowl = () => {
+        completionRunIdRef.current += 1;
+        hasFinishedOrderRef.current = false;
+        stopVictorySound();
         const isFemale = Math.random() > 0.5;
         setPaPersona({
             name: (isFemale ? PA_NAMES.FEMALE : PA_NAMES.MALE)[Math.floor(Math.random() * 6)],
@@ -98,8 +103,11 @@ export function useCustomBowl(): UseCustomBowlResult {
     };
 
     const finishCustomBowl = () => {
+        if (hasFinishedOrderRef.current) return;
+        hasFinishedOrderRef.current = true;
         setResultMessage(FINAL_CUSTOM_PHRASES[Math.floor(Math.random() * FINAL_CUSTOM_PHRASES.length)]);
         setCustomPhase(11); // Phase 11 is now the final Completion screen
+        playVictorySound(`custom-bowl:${completionRunIdRef.current}`);
     };
 
     const addCustomItem = (item: string, type: string) => {

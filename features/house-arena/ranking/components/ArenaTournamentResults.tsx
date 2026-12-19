@@ -4,6 +4,7 @@ import confetti from 'canvas-confetti';
 import { arenaRankingService } from '../services/arenaRanking.service';
 import { ArenaTournamentResults as TournamentResultsType } from '../arenaRanking.types';
 import { ArenaTournamentLeaderboard } from './ArenaTournamentLeaderboard';
+import { playVictorySound } from '../../../../utils/sound';
 
 interface ArenaTournamentResultsProps {
   roomCode: string;
@@ -31,6 +32,9 @@ export const ArenaTournamentResults: React.FC<ArenaTournamentResultsProps> = ({
           
           // Celebrate with confetti!
           const rank = data.currentParticipantRank || 1;
+          if (rank === 1) {
+            playVictorySound(`arena-tournament:${roomCode}`);
+          }
           if (rank <= 3) {
             // Big burst
             confetti({

@@ -3,6 +3,7 @@ import { SlopClockService } from '../../../services/slopClock.service';
 import { SlopClockChallenge, ArenaRoom } from '../../../houseArena.types';
 import { getFullIngredientList, getCurrentPhases } from '../../../../training/training.utils';
 import { Recipe, RecipePhaseKey } from '../../../../../types';
+import { playSound } from '../../../../../utils/sound';
 
 const getRecipePhases = (category: string) => {
   // If smoothie, return smoothie phases, otherwise bowl phases
@@ -195,6 +196,7 @@ export const useSlopClockGameplay = ({
       );
 
       if (res.isAccepted) {
+        playSound('happy');
         setFeedback({
           status: 'success',
           message: 'slop_clock_correct_toast'

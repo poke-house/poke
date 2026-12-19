@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import { memoryMatchService } from '../../../services/memoryMatch.service';
 import { MemoryMatchCard, MemoryMatchRoundState } from '../memoryMatch.types';
 import { ArenaRoom } from '../../../houseArena.types';
+import { playSound } from '../../../../../utils/sound';
 
 interface UseMemoryMatchGameplayProps {
   room: ArenaRoom;
@@ -142,6 +143,7 @@ export const useMemoryMatchGameplay = ({
 
           // If the board was completed and regenerated, reload state in a brief delay to let user see match
           if (res.boardCompleted || cards.filter(c => c.status !== 'matched').length <= 2) {
+            playSound('happy');
             setTimeout(async () => {
               const freshState = await memoryMatchService.getMemoryMatchRoundState(room.roomCode, reconnectToken);
               if (freshState) {

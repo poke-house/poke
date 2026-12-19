@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import { GameState, Recipe, RushPlayer, RushScore, ScoreSubmitStatus, SupabaseAvailability, Variant, RecipePhaseKey } from '../../types';
 import { TranslationKey } from '../../translations';
 import { RECIPES, INGREDIENTS_DB, RUSH_MESSAGES, PHASES_BOWL, PHASES_SMOOTHIE } from '../../constants';
-import { playSound } from '../../utils/sound';
+import { playSound, stopVictorySound } from '../../utils/sound';
 import { shuffleArray, generateUUID } from '../../utils/helpers';
 import { getSupabaseAvailability } from '../../services/supabase/availability';
 import { submitRushScore } from '../../services/supabase/scores';
@@ -58,6 +58,7 @@ export function useRushGame({ language, t, onExit }: UseRushGameProps) {
   const rushSubmissionIdRef = useRef(rushSubmissionId);
   const rushPlayerRef = useRef(rushPlayer);
   const hasTriggeredTimeoutRef = useRef(false);
+  const recipeValidatedRef = useRef(false);
 
   // Synchronize refs on every render
   useEffect(() => {
@@ -261,6 +262,7 @@ export function useRushGame({ language, t, onExit }: UseRushGameProps) {
     setAllSelections({});
     setTimer(20);
     setIsPaused(false);
+    recipeValidatedRef.current = false;
   };
 
   const confirmRushStart = (lives: number) => {
@@ -363,7 +365,8 @@ export function useRushGame({ language, t, onExit }: UseRushGameProps) {
   };
 
   const validateGame = (finalSelections: Record<string, string[]>) => {
-    if (!selectedRecipe) return;
+    if (!selectedRecipe || recipeValidatedRef.current) return;
+    recipeValidatedRef.current = true;
     const errors: string[] = [];
     const activePhases = getCurrentPhases(selectedRecipe);
     const phasesToValidate = activePhases.filter(p => p.key !== "size");
@@ -505,6 +508,7 @@ export function useRushGame({ language, t, onExit }: UseRushGameProps) {
   };
 
   const resetToHomeAndExit = () => {
+    stopVictorySound();
     setRushGameState("RUSH_SELECT");
     setSelectedRecipe(null);
     setSelectedSize(null);

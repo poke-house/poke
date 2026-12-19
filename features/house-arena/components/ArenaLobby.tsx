@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { ArenaRoom, ArenaParticipant } from '../houseArena.types';
 import { Trophy, Users, ShieldAlert, Copy, Check, Clock, LogOut, ShieldCheck, Crown } from 'lucide-react';
 import { playSound } from '../../../utils/sound';
+import { SoundToggleButton } from '../../../components/SoundToggleButton';
 import { ArenaAvatarBadge } from './ArenaAvatarBadge';
 
 interface ArenaLobbyProps {
@@ -119,6 +120,7 @@ export const ArenaLobby: React.FC<ArenaLobbyProps> = ({
           >
             {copied ? <Check size={18} /> : <Copy size={18} />}
           </button>
+          <SoundToggleButton language={language} compact />
         </div>
       </div>
 

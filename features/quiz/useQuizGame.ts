@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import { QuizQuestion, GameState } from '../../types';
 import { QUIZ_QUESTIONS } from '../../constants';
 import { shuffleArray } from '../../utils/helpers';
-import { playSound } from '../../utils/sound';
+import { playSound, playVictorySound, stopVictorySound } from '../../utils/sound';
 
 interface UseQuizGameProps {
   gameState: GameState;
@@ -34,6 +34,9 @@ export function useQuizGame({ gameState, setGameState, resetToHome }: UseQuizGam
   // We want stable refs for callbacks to avoid re-renders or stale closures.
   const quizGameStateRef = useRef(quizGameState);
   const selectedOptionRef = useRef(selectedOption);
+  const quizScoreRef = useRef(quizScore);
+  const quizRunIdRef = useRef(0);
+  const hasCompletedQuizRef = useRef(false);
 
   useEffect(() => {
     quizGameStateRef.current = quizGameState;
@@ -43,11 +46,18 @@ export function useQuizGame({ gameState, setGameState, resetToHome }: UseQuizGam
     selectedOptionRef.current = selectedOption;
   }, [selectedOption]);
 
+  useEffect(() => {
+    quizScoreRef.current = quizScore;
+  }, [quizScore]);
+
   const currentQuizQuestion = sessionQuestions[currentQuestionIndex] || null;
   const quizCorrectAnswer = currentQuizQuestion ? currentQuizQuestion.options[0] : "";
 
   // Helper to start/reset the quiz session
   const startQuiz = useCallback(() => {
+    quizRunIdRef.current += 1;
+    hasCompletedQuizRef.current = false;
+    stopVictorySound();
     // Select 10 random questions
     const shuffled = shuffleArray([...QUIZ_QUESTIONS]);
     const selected = shuffled.slice(0, 10);
@@ -146,12 +156,20 @@ export function useQuizGame({ gameState, setGameState, resetToHome }: UseQuizGam
       setQuizGameState("QUIZ_PLAYING");
       setGameState("QUIZ_PLAYING");
     } else {
+      if (hasCompletedQuizRef.current) return;
+      hasCompletedQuizRef.current = true;
       setQuizGameState("QUIZ_RESULT");
-      playSound("happy");
+      if (quizScoreRef.current >= 7) {
+        playVictorySound(`quiz:${quizRunIdRef.current}`);
+      } else {
+        playSound("happy");
+      }
     }
   }, [currentQuestionIndex, sessionQuestions, setGameState]);
 
   const resetQuiz = useCallback(() => {
+    hasCompletedQuizRef.current = false;
+    stopVictorySound();
     setQuizGameState("QUIZ_INTRO");
     setSessionQuestions([]);
     setCurrentQuestionIndex(0);

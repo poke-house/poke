@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { Recipe, RecipePhaseKey, Language, Variant } from '../../types';
-import { playSound } from '../../utils/sound';
+import { playSound, playVictorySound, stopVictorySound } from '../../utils/sound';
 import { shuffleArray } from '../../utils/helpers';
 import { INGREDIENTS_DB, SUCCESS_MESSAGES, FAIL_MESSAGES } from '../../constants';
 import { 
@@ -40,8 +40,14 @@ export function useBowlTraining(
   const [failedSelected, setFailedSelected] = useState<string[]>([]);
   const [isTimeout, setIsTimeout] = useState(false);
 
+  const completionRunIdRef = useRef(0);
+  const hasCompletedAttemptRef = useRef(false);
+
   // Setup initial state for recipe
   useEffect(() => {
+    completionRunIdRef.current += 1;
+    hasCompletedAttemptRef.current = false;
+    stopVictorySound();
     if (selectedRecipe.category === "GREEN") {
       setSelectedSize("Regular");
       setCurrentPhaseIndex(1); // Skip size
@@ -233,6 +239,8 @@ export function useBowlTraining(
   };
 
   const validateGame = (finalSelections: Record<string, string[]>) => {
+    if (hasCompletedAttemptRef.current) return;
+    hasCompletedAttemptRef.current = true;
     let errors: string[] = [];
     const activePhases = getCurrentPhases(selectedRecipe);
     const phasesToValidate = activePhases.filter(p => p.key !== "size");
@@ -274,7 +282,7 @@ export function useBowlTraining(
 
     if (errors.length === 0) {
       setGameState("RESULT_SUCCESS");
-      playSound("happy");
+      playVictorySound(`training:${selectedRecipe.id}:${completionRunIdRef.current}`);
       if (window.confetti) {
         window.confetti({ particleCount: 150, spread: 70, origin: { y: 0.6 } });
       }
@@ -288,6 +296,9 @@ export function useBowlTraining(
   };
 
   const restart = () => {
+    completionRunIdRef.current += 1;
+    hasCompletedAttemptRef.current = false;
+    stopVictorySound();
     if (selectedRecipe.category === "GREEN") {
       setSelectedSize("Regular");
       setCurrentPhaseIndex(1);

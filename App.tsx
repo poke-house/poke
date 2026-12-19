@@ -5,7 +5,8 @@ import {
     PHASES_BOWL, PHASES_SMOOTHIE, CHANGELOG, MENU_VERSION
 } from './constants';
 import { TRANSLATIONS, TranslationKey } from './translations';
-import { playSound } from './utils/sound';
+import { playSound, setMenuMusicActive, setChallengeMusicActive, stopVictorySound } from './utils/sound';
+import { SoundToggleButton } from './components/SoundToggleButton';
 import { shuffleArray } from './utils/helpers';
 import { 
     IconHome, IconArrowLeft, IconArrowRight, IconCheck, IconRotate,
@@ -118,6 +119,30 @@ function App() {
         document.title = titleStr;
         document.documentElement.lang = language === 'pt' ? 'pt-PT' : 'en';
     }, [language]);
+
+    // Menu background loop: active ONLY on the main menu (HOME), single audio instance
+    useEffect(() => {
+        if (gameState === "HOME") {
+            stopVictorySound();
+            setMenuMusicActive(true);
+            return () => {
+                setMenuMusicActive(false);
+            };
+        }
+
+        setMenuMusicActive(false);
+
+        if (gameState === "MEMORY_MATCH") {
+            setChallengeMusicActive(true);
+            return () => {
+                setChallengeMusicActive(false);
+            };
+        }
+
+        if (gameState === "ARENA_RESULTS") {
+            setChallengeMusicActive(false);
+        }
+    }, [gameState]);
 
     useEffect(() => {
         if (gameState !== "HOME" && menuCategory !== null) {
@@ -516,6 +541,7 @@ function App() {
                     <AppLogo variant="mobile" />
                 </div>
                 <div className="flex items-center gap-2">
+                    <SoundToggleButton language={language} compact />
                     <button 
                         onClick={() => setMobileMenuOpen(prev => !prev)}
                         aria-label="Toggle Navigation Menu"
@@ -557,16 +583,19 @@ function App() {
                     </div>
 
                     {/* Mobile Utility Area */}
-                    <div className="mt-auto pt-4 border-t border-brand-charcoal/20 flex items-center justify-between gap-3 shrink-0">
-                        <button 
-                            onClick={() => {
-                                setLanguage(l => l === 'pt' ? 'en' : 'pt');
-                            }} 
-                            aria-label="Toggle language"
-                            className="text-xs font-functional text-brand-charcoal bg-brand-butter px-3 py-1.5 rounded-full border-2 border-brand-charcoal hover:bg-brand-butter/90 transition-all shadow-[2px_2px_0px_#080D09] uppercase flex items-center gap-1.5 active:translate-y-0.5 cursor-pointer"
-                        >
-                            <LucideGlobe size={14} /> {language}
-                        </button>
+                    <div className="mt-auto pt-4 border-t border-brand-charcoal/20 flex flex-wrap items-center justify-between gap-2 shrink-0">
+                        <div className="flex items-center gap-2">
+                            <button 
+                                onClick={() => {
+                                    setLanguage(l => l === 'pt' ? 'en' : 'pt');
+                                }} 
+                                aria-label="Toggle language"
+                                className="text-xs font-functional text-brand-charcoal bg-brand-butter px-3 py-1.5 rounded-full border-2 border-brand-charcoal hover:bg-brand-butter/90 transition-all shadow-[2px_2px_0px_#080D09] uppercase flex items-center gap-1.5 active:translate-y-0.5 cursor-pointer"
+                            >
+                                <LucideGlobe size={14} /> {language}
+                            </button>
+                            <SoundToggleButton language={language} />
+                        </div>
                         <button 
                             onClick={() => {
                                 setShowChangelog(true);
@@ -645,17 +674,20 @@ function App() {
                 )}
 
                 {/* Desktop Utility Area */}
-                <div className="mt-auto pt-3 border-t border-brand-burgundy/20 flex items-center justify-between gap-2 shrink-0">
-                    <button 
-                        onClick={() => setLanguage(l => l === 'pt' ? 'en' : 'pt')} 
-                        aria-label="Toggle language"
-                        className="text-xs font-functional text-brand-charcoal bg-brand-butter px-3 py-1.5 rounded-full border-2 border-brand-charcoal hover:bg-brand-butter/90 transition-all shadow-[2px_2px_0px_#080D09] uppercase flex items-center gap-1.5 active:translate-y-0.5 cursor-pointer shrink-0"
-                    >
-                        <LucideGlobe size={13} /> {language}
-                    </button>
+                <div className="mt-auto pt-3 border-t border-brand-burgundy/20 flex flex-col gap-2 shrink-0">
+                    <div className="flex items-center justify-between gap-2">
+                        <button 
+                            onClick={() => setLanguage(l => l === 'pt' ? 'en' : 'pt')} 
+                            aria-label="Toggle language"
+                            className="text-xs font-functional text-brand-charcoal bg-brand-butter px-3 py-1.5 rounded-full border-2 border-brand-charcoal hover:bg-brand-butter/90 transition-all shadow-[2px_2px_0px_#080D09] uppercase flex items-center gap-1.5 active:translate-y-0.5 cursor-pointer shrink-0"
+                        >
+                            <LucideGlobe size={13} /> {language}
+                        </button>
+                        <SoundToggleButton language={language} />
+                    </div>
                     <button 
                         onClick={() => setShowChangelog(true)} 
-                        className="text-xs font-functional text-brand-burgundy bg-brand-sorbet px-3 py-1.5 rounded-full border-2 border-brand-burgundy hover:bg-brand-sorbet/90 transition-all shadow-[2px_2px_0px_#561621] uppercase active:translate-y-0.5 cursor-pointer flex items-center gap-1.5 shrink-0"
+                        className="w-full justify-center text-xs font-functional text-brand-burgundy bg-brand-sorbet px-3 py-1.5 rounded-full border-2 border-brand-burgundy hover:bg-brand-sorbet/90 transition-all shadow-[2px_2px_0px_#561621] uppercase active:translate-y-0.5 cursor-pointer flex items-center gap-1.5 shrink-0"
                     >
                         <History size={13} />
                         <span>{CHANGELOG[0].version} BETA · {MENU_VERSION.code}</span>

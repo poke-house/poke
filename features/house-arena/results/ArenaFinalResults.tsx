@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { useArenaFinalResults } from './hooks/useArenaFinalResults';
 import { ArenaChampionCard } from './components/ArenaChampionCard';
 import { ArenaPodium } from './components/ArenaPodium';
@@ -6,6 +6,8 @@ import { ArenaFinalRankingList } from './components/ArenaFinalRankingList';
 import { ArenaParticipantFinalResult } from './components/ArenaParticipantFinalResult';
 import { ArenaRoundSummaryList } from './components/ArenaRoundSummaryList';
 import { LogOut, RefreshCw } from 'lucide-react';
+import { playVictorySound, setChallengeMusicActive, stopVictorySound } from '../../../utils/sound';
+import { SoundToggleButton } from '../../../components/SoundToggleButton';
 
 export interface ArenaFinalResultsProps {
   roomCode: string;
@@ -30,8 +32,26 @@ export const ArenaFinalResults: React.FC<ArenaFinalResultsProps> = ({
 
   const t = (pt: string, en: string) => (language === 'pt' ? pt : en);
 
-  // Ensure scroll is at top and body/html scroll is enabled
+  const hasPlayedVictoryRef = useRef(false);
+
+  // Play victory jingle strictly once for a server-confirmed victory
   useEffect(() => {
+    if (!resultsData || hasPlayedVictoryRef.current) return;
+    const isConfirmedVictory = Boolean(
+      resultsData.champion &&
+      (resultsData.currentParticipant
+        ? resultsData.champion.isCurrentParticipant || resultsData.currentParticipant.rank === 1
+        : true)
+    );
+    if (isConfirmedVictory) {
+      hasPlayedVictoryRef.current = true;
+      playVictorySound(`arena-final:${roomCode}`);
+    }
+  }, [resultsData, roomCode]);
+
+  // Ensure challenge loop is stopped and scroll is at top on final results
+  useEffect(() => {
+    setChallengeMusicActive(false);
     document.documentElement.classList.add('arena-results-active');
     document.body.classList.add('arena-results-active');
 
@@ -42,6 +62,7 @@ export const ArenaFinalResults: React.FC<ArenaFinalResultsProps> = ({
     });
 
     return () => {
+      stopVictorySound();
       document.documentElement.classList.remove('arena-results-active');
       document.body.classList.remove('arena-results-active');
     };
@@ -136,13 +157,19 @@ export const ArenaFinalResults: React.FC<ArenaFinalResultsProps> = ({
             </div>
           </div>
 
-          <button
-            onClick={onReturnHome}
-            className="arena-results-header__exit py-3 px-6 bg-brand-charcoal hover:bg-brand-burgundy text-white font-display font-black text-xs rounded-button border-2 border-brand-charcoal flex items-center justify-center gap-2 shadow-soft active:translate-x-0.5 active:translate-y-0.5 active:shadow-none cursor-pointer transition-all"
-          >
-            <LogOut size={14} />
-            {t('Sair da Arena', 'Exit Arena')}
-          </button>
+          <div className="flex items-center gap-2 shrink-0">
+            <SoundToggleButton language={language} compact />
+            <button
+              onClick={() => {
+                stopVictorySound();
+                onReturnHome();
+              }}
+              className="arena-results-header__exit py-3 px-6 bg-brand-charcoal hover:bg-brand-burgundy text-white font-display font-black text-xs rounded-button border-2 border-brand-charcoal flex items-center justify-center gap-2 shadow-soft active:translate-x-0.5 active:translate-y-0.5 active:shadow-none cursor-pointer transition-all"
+            >
+              <LogOut size={14} />
+              {t('Sair da Arena', 'Exit Arena')}
+            </button>
+          </div>
         </header>
 
         {/* Dual-column / Responsive Results Layout */}

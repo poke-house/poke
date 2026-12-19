@@ -20,7 +20,8 @@ import {
     getQuantityOptionsForChoice,
     BowlSizeKey,
 } from './useUniversityBowl';
-import { playSound } from '../../utils/sound';
+import { playSound, playVictorySound, stopVictorySound } from '../../utils/sound';
+import { SoundToggleButton } from '../../components/SoundToggleButton';
 
 interface UniversityModeProps {
     gameState: GameState;
@@ -65,6 +66,8 @@ export function UniversityMode({
     }, [pendingFinish, bowlAnimating]);
     const [showExitConfirm, setShowExitConfirm] = useState(false);
     const exitModalRef = useRef<HTMLDivElement>(null);
+    const completionRunIdRef = useRef<number>(0);
+    const playedVictoryRunIdRef = useRef<number | null>(null);
 
     // Memory practice local step state
     const [memSelectedIngredient, setMemSelectedIngredient] = useState<string | null>(null);
@@ -128,6 +131,15 @@ export function UniversityMode({
         setMemHintShown(false);
     }, [currentStepIndex, selectedRecipe, selectedSize, mode]);
 
+    // Play victory jingle strictly once when the entire bowl is completed
+    useEffect(() => {
+        if (gameState !== 'UNIVERSITY_SUCCESS' || !selectedRecipe) return;
+        const runId = completionRunIdRef.current;
+        if (playedVictoryRunIdRef.current === runId) return;
+        playedVictoryRunIdRef.current = runId;
+        playVictorySound(`university:${selectedRecipe.id}:${selectedSize || 'default'}:${mode}:${runId}`);
+    }, [gameState, selectedRecipe, selectedSize, mode]);
+
     // Selection screen helpers
     const categoryRecipes = useMemo(
         () => RECIPES.filter((r) => r.category === selectedCategory),
@@ -169,6 +181,8 @@ export function UniversityMode({
         if (!draftRecipe || !isSelectionComplete) return;
         const sizes = getAvailableSizes(draftRecipe);
         const sizeToStart = sizes.length > 1 ? draftSize : sizes[0] || null;
+        completionRunIdRef.current += 1;
+        stopVictorySound();
         setIsAddedListOpen(false);
         setShowFullRecipeSheet(false);
         startUniversityLevel(draftRecipe, sizeToStart);
@@ -176,6 +190,8 @@ export function UniversityMode({
     };
 
     const handleStartMemoryMode = () => {
+        completionRunIdRef.current += 1;
+        stopVictorySound();
         setIsAddedListOpen(false);
         setShowFullRecipeSheet(false);
         startMemoryPractice();
@@ -184,6 +200,7 @@ export function UniversityMode({
 
     const handleExit = () => {
         setPendingFinish(false);
+        stopVictorySound();
         resetUniversity();
         setDraftRecipe(null);
         setDraftSize(null);
@@ -516,17 +533,23 @@ export function UniversityMode({
                     </h1>
                 </div>
 
-                {gameState !== 'UNIVERSITY_PLAYING' && (
-                    <button
-                        type="button"
-                        onClick={resetToHome}
-                        className="bg-brand-butter hover:bg-brand-butter/90 text-brand-charcoal px-3 py-2 rounded-full font-functional text-xs sm:text-sm uppercase tracking-wider border-2 border-brand-charcoal transition-all shadow-[2px_2px_0px_#080D09] flex items-center gap-1.5 active:translate-y-0.5 shrink-0 cursor-pointer min-h-[40px]"
-                        aria-label={t('btn_menu_main')}
-                    >
-                        <IconHome size={16} />
-                        <span className="hidden min-[390px]:inline">{t('btn_menu')}</span>
-                    </button>
-                )}
+                <div className="flex items-center gap-2 shrink-0">
+                    <SoundToggleButton language={language} compact />
+                    {gameState !== 'UNIVERSITY_PLAYING' && (
+                        <button
+                            type="button"
+                            onClick={() => {
+                                stopVictorySound();
+                                resetToHome();
+                            }}
+                            className="bg-brand-butter hover:bg-brand-butter/90 text-brand-charcoal px-3 py-2 rounded-full font-functional text-xs sm:text-sm uppercase tracking-wider border-2 border-brand-charcoal transition-all shadow-[2px_2px_0px_#080D09] flex items-center gap-1.5 active:translate-y-0.5 shrink-0 cursor-pointer min-h-[40px]"
+                            aria-label={t('btn_menu_main')}
+                        >
+                            <IconHome size={16} />
+                            <span className="hidden min-[390px]:inline">{t('btn_menu')}</span>
+                        </button>
+                    )}
+                </div>
             </div>
 
             {/* Main View Container */}
@@ -1016,6 +1039,7 @@ export function UniversityMode({
                                     <button
                                         type="button"
                                         onClick={() => {
+                                            stopVictorySound();
                                             setShowFullRecipeSheet(false);
                                             setGameState('UNIVERSITY_SELECT');
                                         }}

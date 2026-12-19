@@ -6,6 +6,8 @@ import { useRushGame } from './useRushGame';
 import { RushLeaderboard } from './components/RushLeaderboard';
 import { RushEntryModal } from '../../components/Modals';
 import { IconHome, IconArrowLeft, IconCheck, IconRotate } from '../../components/Icons';
+import { SoundToggleButton } from '../../components/SoundToggleButton';
+import { setChallengeMusicActive, stopVictorySound } from '../../utils/sound';
 
 interface RushModeProps {
   gameState: GameState;
@@ -129,6 +131,32 @@ export const RushMode: React.FC<RushModeProps> = ({
   useEffect(() => {
     setGameState(rushGameState);
   }, [rushGameState, setGameState]);
+
+  // Challenge loop: plays continuously across selection, active play, and between rounds;
+  // stops on final result (RUSH_GAME_OVER) and restarts if player chooses to play again.
+  const prevRushStateRef = useRef<GameState | null>(null);
+  useEffect(() => {
+    const isChallengeActive =
+      rushGameState === "RUSH_SELECT" ||
+      rushGameState === "RUSH_PLAYING" ||
+      rushGameState === "RUSH_ERROR";
+    const isRestartFromFinal =
+      prevRushStateRef.current === "RUSH_GAME_OVER" && rushGameState === "RUSH_SELECT";
+    prevRushStateRef.current = rushGameState;
+
+    if (isChallengeActive) {
+      setChallengeMusicActive(true, { restart: isRestartFromFinal });
+    } else {
+      setChallengeMusicActive(false);
+    }
+  }, [rushGameState]);
+
+  useEffect(() => {
+    return () => {
+      setChallengeMusicActive(false);
+      stopVictorySound();
+    };
+  }, []);
 
   useEffect(() => {
     if (rushGameState === "RUSH_SELECT") {
@@ -346,15 +374,16 @@ export const RushMode: React.FC<RushModeProps> = ({
                 </span>
               </button>
 
-              <div className="pt-4 text-center">
+              <div className="pt-4 flex items-center justify-center gap-3">
                 <button 
                   onClick={resetToHomeAndExit}
-                  className="font-display font-black text-xs text-brand-charcoal/40 hover:text-brand-tomato transition-colors uppercase tracking-widest flex items-center justify-center gap-2 mx-auto"
+                  className="font-display font-black text-xs text-brand-charcoal/40 hover:text-brand-tomato transition-colors uppercase tracking-widest flex items-center justify-center gap-2 cursor-pointer"
                   id="rush-back-to-menu-btn"
                   aria-label="Voltar para o menu principal"
                 >
                   <IconHome size={14} /> {t('btn_menu_main')}
                 </button>
+                <SoundToggleButton language={language} compact />
               </div>
             </div>
           </div>
@@ -399,13 +428,16 @@ export const RushMode: React.FC<RushModeProps> = ({
             </div>
 
             {/* Lives Heart Stack Block */}
-            <div className="flex flex-col items-end" id="rush-lives-hud">
-              <span className="text-[10px] font-body font-black uppercase text-brand-charcoal/50 tracking-wider mb-0.5">
-                {t('rush_lives') || "Vidas"}
-              </span>
-              <div className="flex items-center gap-1.5" aria-label={`${rushLives} vidas restantes`}>
-                {renderHeartHUD()}
+            <div className="flex items-center justify-end gap-2" id="rush-lives-hud">
+              <div className="flex flex-col items-end">
+                <span className="text-[10px] font-body font-black uppercase text-brand-charcoal/50 tracking-wider mb-0.5">
+                  {t('rush_lives') || "Vidas"}
+                </span>
+                <div className="flex items-center gap-1.5" aria-label={`${rushLives} vidas restantes`}>
+                  {renderHeartHUD()}
+                </div>
               </div>
+              <SoundToggleButton language={language} compact />
             </div>
           </div>
 
@@ -551,7 +583,10 @@ export const RushMode: React.FC<RushModeProps> = ({
 
       {/* RUSH GAME OVER: Redesigned final result screen with score submitting and leaderboard saving */}
       {rushGameState === "RUSH_GAME_OVER" && (
-        <div className="text-center p-6 md:p-8 bg-brand-linen border-4 border-brand-charcoal rounded-card shadow-elevated animate-slide-up mx-4 max-w-md w-full overflow-y-auto max-h-[92vh] custom-scroll" id="rush-gameover-screen">
+        <div className="relative text-center p-6 md:p-8 bg-brand-linen border-4 border-brand-charcoal rounded-card shadow-elevated animate-slide-up mx-4 max-w-md w-full overflow-y-auto max-h-[92vh] custom-scroll" id="rush-gameover-screen">
+          <div className="absolute top-3 right-3">
+            <SoundToggleButton language={language} compact />
+          </div>
           <div className="text-5xl mb-3 training-attention-once" aria-hidden="true">😰</div>
           
           <h2 className="text-2xl md:text-3xl font-display font-black text-brand-charcoal uppercase mb-1">

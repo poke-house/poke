@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
+import { setChallengeMusicActive, stopVictorySound } from '../../utils/sound';
 import { useHouseArenaRoom } from './hooks/useHouseArenaRoom';
 import { useHouseArenaPresence } from './hooks/useHouseArenaPresence';
 import { useHouseArenaTournament } from './hooks/useHouseArenaTournament';
@@ -302,7 +303,39 @@ export const HouseArenaMode: React.FC<HouseArenaModeProps> = ({
     submitRoundScore
   } = useHouseArenaTournament(activeRoom?.id || null);
 
+  // Challenge loop: starts upon entering Arena / lobby, continues uninterrupted
+  // across starting, active rounds, and round transitions; stops on final results or closed.
+  const activeRoomStatus = activeRoom?.status ?? null;
+  const prevRoomStatusRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    const isChallengePhase =
+      activeRoomStatus === null ||
+      activeRoomStatus === 'lobby' ||
+      activeRoomStatus === 'starting' ||
+      activeRoomStatus === 'active';
+    const isRestartAfterFinal =
+      (prevRoomStatusRef.current === 'results' || prevRoomStatusRef.current === 'closed') &&
+      isChallengePhase;
+    prevRoomStatusRef.current = activeRoomStatus;
+
+    if (isChallengePhase) {
+      setChallengeMusicActive(true, { restart: isRestartAfterFinal });
+    } else {
+      setChallengeMusicActive(false);
+    }
+  }, [activeRoomStatus]);
+
+  useEffect(() => {
+    return () => {
+      setChallengeMusicActive(false);
+      stopVictorySound();
+    };
+  }, []);
+
   const handleExit = () => {
+    setChallengeMusicActive(false);
+    stopVictorySound();
     resetRoomState();
     onBack();
   };

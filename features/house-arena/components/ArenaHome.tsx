@@ -3,6 +3,7 @@ import { ArenaRoomCreateRequest, ArenaRoomJoinRequest, ArenaConnectionStatus, Pe
 import { arenaSessionStorage } from '../services/houseArenaSession.storage';
 import { IconTrophy, IconArrowLeft, IconGlobe } from '../../../components/Icons';
 import { Sparkles, Trophy, Users, ShieldAlert, ArrowRight, RotateCw, RefreshCw, Info } from 'lucide-react';
+import { SoundToggleButton } from '../../../components/SoundToggleButton';
 
 interface ArenaHomeProps {
   onBack: () => void;
@@ -175,11 +176,14 @@ export const ArenaHome: React.FC<ArenaHomeProps> = ({
           >
             <IconArrowLeft size={16} />
           </button>
-          <div className="flex items-center gap-2 bg-brand-sorbet px-4 py-1.5 border-2 border-brand-charcoal rounded-full shadow-[2px_2px_0px_0px_#080D09]">
-            <Trophy size={16} className="text-brand-tomato" />
-            <span className="font-display font-black text-xs uppercase tracking-wider">
-              {t('Arena', 'Arena')}
-            </span>
+          <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 bg-brand-sorbet px-4 py-1.5 border-2 border-brand-charcoal rounded-full shadow-[2px_2px_0px_0px_#080D09]">
+              <Trophy size={16} className="text-brand-tomato" />
+              <span className="font-display font-black text-xs uppercase tracking-wider">
+                {t('Arena', 'Arena')}
+              </span>
+            </div>
+            <SoundToggleButton language={language} compact />
           </div>
         </div>
 
