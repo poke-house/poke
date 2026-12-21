@@ -115,7 +115,7 @@ export function QuizMode({ gameState, setGameState, resetToHome, t }: QuizModePr
   };
 
   return (
-    <div className="safe-bottom w-full h-full overflow-y-auto custom-scroll flex flex-col items-center justify-start sm:justify-center p-3 sm:p-4" id="quiz-mode-container">
+    <div className="w-full h-full min-h-0 overflow-y-auto overflow-x-hidden custom-scroll flex flex-col items-center justify-start sm:justify-center p-2.5 sm:p-4" id="quiz-mode-container">
       <AnimatePresence mode="wait">
         
         {/* State 1: QUIZ_INTRO (Landing Screen) */}
@@ -126,7 +126,7 @@ export function QuizMode({ gameState, setGameState, resetToHome, t }: QuizModePr
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -20 }}
             transition={{ duration: 0.3 }}
-            className="w-full max-w-2xl bg-white border-4 border-brand-charcoal rounded-card shadow-elevated p-6 md:p-8 text-center flex flex-col items-center gap-6 my-auto"
+            className="w-full max-w-2xl bg-white border-3 sm:border-4 border-brand-charcoal rounded-card shadow-elevated p-5 sm:p-6 md:p-8 text-center flex flex-col items-center gap-5 sm:gap-6 my-auto shrink-0"
           >
             <div className="w-20 h-20 bg-brand-olives/20 border-4 border-brand-charcoal rounded-full flex items-center justify-center shadow-soft">
               <IconBrain size={40} className="text-brand-olives training-attention-once" />
@@ -178,11 +178,11 @@ export function QuizMode({ gameState, setGameState, resetToHome, t }: QuizModePr
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0, scale: 0.98 }}
             transition={{ duration: 0.25 }}
-            className="w-full max-w-[720px] bg-white border-4 border-brand-charcoal rounded-card shadow-elevated overflow-hidden flex flex-col relative"
+            className="w-full max-w-[720px] bg-white border-3 sm:border-4 border-brand-charcoal rounded-card shadow-elevated overflow-hidden flex flex-col relative my-auto shrink-0"
           >
             {/* Header: Progress, Score & Exit */}
-            <div className="bg-brand-linen p-4 border-b-4 border-brand-charcoal flex justify-between items-center gap-4">
-              <div className="flex flex-col gap-1">
+            <div className="bg-brand-linen p-3 sm:p-4 border-b-3 sm:border-b-4 border-brand-charcoal flex justify-between items-center gap-2 sm:gap-4 shrink-0">
+              <div className="flex flex-col gap-1 min-w-0">
                 <span className="font-condensed font-black text-sm text-brand-burgundy uppercase tracking-widest leading-none">
                   {t('quiz_question_of', { current: currentQuestionIndex + 1, total: 10 })}
                 </span>
@@ -192,7 +192,7 @@ export function QuizMode({ gameState, setGameState, resetToHome, t }: QuizModePr
               </div>
 
               {/* Segmented Timer Ring/Text */}
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 shrink-0">
                 <div className={`flex items-center gap-1.5 px-3 py-1.5 rounded-pill border-2 border-brand-charcoal ${timer <= 3 ? 'bg-brand-tomato text-white animate-pulse-fast' : 'bg-brand-butter text-brand-charcoal'}`}>
                   <IconClock size={16} />
                   <span className="font-mono font-black text-sm tracking-widest leading-none">
@@ -203,7 +203,7 @@ export function QuizMode({ gameState, setGameState, resetToHome, t }: QuizModePr
                 <button
                   onClick={handleHomeClick}
                   aria-label={t('btn_home_tooltip')}
-                  className="p-2 rounded-button border-2 border-brand-charcoal bg-white text-brand-charcoal hover:bg-brand-sorbet shadow-soft active:translate-y-0.5 transition-all cursor-pointer"
+                  className="min-w-[44px] min-h-[44px] flex items-center justify-center p-2 rounded-button border-2 border-brand-charcoal bg-white text-brand-charcoal hover:bg-brand-sorbet shadow-soft active:translate-y-0.5 transition-all cursor-pointer"
                 >
                   <IconHome size={16} />
                 </button>
@@ -211,7 +211,7 @@ export function QuizMode({ gameState, setGameState, resetToHome, t }: QuizModePr
             </div>
 
             {/* Thicker segmented Progress Bar */}
-            <div className="w-full h-3 bg-brand-charcoal/10 border-b-2 border-brand-charcoal relative">
+            <div className="w-full h-3 bg-brand-charcoal/10 border-b-2 border-brand-charcoal relative shrink-0">
               <motion.div
                 className="absolute top-0 left-0 h-full bg-brand-olives"
                 animate={{ width: `${((currentQuestionIndex + (selectedOption !== null ? 1 : 0)) / 10) * 100}%` }}
@@ -220,7 +220,7 @@ export function QuizMode({ gameState, setGameState, resetToHome, t }: QuizModePr
             </div>
 
             {/* Active Core Area */}
-            <div className="p-6 md:p-8 flex-1 flex flex-col justify-between gap-6">
+            <div className="p-4 sm:p-6 md:p-8 flex-1 flex flex-col justify-between gap-4 sm:gap-6">
               {/* Question Card */}
               <div className="space-y-3">
                 <span className="inline-block font-condensed font-black text-xs text-brand-charcoal uppercase tracking-widest bg-brand-sorbet/50 px-2.5 py-1 rounded-pill border border-brand-charcoal">
@@ -320,7 +320,7 @@ export function QuizMode({ gameState, setGameState, resetToHome, t }: QuizModePr
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0, scale: 0.95 }}
             transition={{ duration: 0.3 }}
-            className="w-full max-w-2xl bg-white border-4 border-brand-charcoal rounded-card shadow-elevated p-6 md:p-8 flex flex-col items-center gap-6"
+            className="w-full max-w-2xl bg-white border-3 sm:border-4 border-brand-charcoal rounded-card shadow-elevated p-5 sm:p-6 md:p-8 flex flex-col items-center gap-5 sm:gap-6 my-auto shrink-0"
           >
             <div className="w-20 h-20 bg-brand-butter border-4 border-brand-charcoal rounded-full flex items-center justify-center shadow-soft">
               <span className="text-4xl">🏆</span>
@@ -412,14 +412,14 @@ export function QuizMode({ gameState, setGameState, resetToHome, t }: QuizModePr
       {/* Exit Confirmation Dialog (Requirement J) */}
       <AnimatePresence>
         {showExitModal && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-brand-charcoal/80 backdrop-blur-sm" role="dialog" aria-modal="true">
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-brand-charcoal/80 backdrop-blur-sm overflow-y-auto custom-scroll" role="dialog" aria-modal="true">
             <motion.div
               ref={exitModalRef}
               initial={{ scale: 0.95, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.95, opacity: 0 }}
               transition={{ duration: 0.15 }}
-              className="bg-brand-linen border-4 border-brand-charcoal rounded-modal shadow-elevated max-w-md w-full p-6 text-center space-y-6"
+              className="bg-brand-linen border-4 border-brand-charcoal rounded-modal shadow-elevated max-w-md w-full max-h-[calc(100dvh-2rem)] overflow-y-auto custom-scroll my-auto p-5 sm:p-6 text-center space-y-5 sm:space-y-6"
             >
               <div className="w-16 h-16 bg-brand-tomato/10 border-4 border-brand-charcoal rounded-full flex items-center justify-center shadow-soft mx-auto">
                 <span className="text-3xl">⚠️</span>

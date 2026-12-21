@@ -246,7 +246,7 @@ export const RushMode: React.FC<RushModeProps> = ({
   };
 
   return (
-    <div className="safe-bottom w-full h-full overflow-y-auto custom-scroll flex items-center justify-center relative p-2 md:p-6" id="rush-mode-container">
+    <div className="w-full h-full min-h-0 overflow-y-auto overflow-x-hidden custom-scroll flex flex-col items-center justify-start md:justify-center relative p-2 sm:p-3 md:p-6" id="rush-mode-container">
       {/* Entry Name/Store Modal */}
       {showRushEntry && (
         <RushEntryModal 
@@ -259,13 +259,13 @@ export const RushMode: React.FC<RushModeProps> = ({
       {/* Exit Confirmation Dialog */}
       {showExitConfirm && (
         <div 
-          className="fixed inset-0 z-[110] flex items-center justify-center bg-brand-charcoal/50 backdrop-blur-sm animate-fade-in p-4" 
+          className="fixed inset-0 z-[110] flex items-center justify-center bg-brand-charcoal/50 backdrop-blur-sm animate-fade-in p-3 sm:p-4 overflow-y-auto custom-scroll" 
           role="dialog" 
           aria-modal="true"
           aria-labelledby="exit-modal-title"
           aria-describedby="exit-modal-desc"
         >
-          <div ref={exitModalRef} className="bg-white p-6 md:p-8 rounded-modal shadow-elevated border-4 border-brand-charcoal max-w-sm w-full text-center animate-slide-up">
+          <div ref={exitModalRef} className="bg-white p-5 sm:p-6 md:p-8 rounded-modal shadow-elevated border-4 border-brand-charcoal max-w-sm w-full max-h-[calc(100dvh-2rem)] overflow-y-auto custom-scroll my-auto text-center animate-slide-up">
             <h3 id="exit-modal-title" className="text-xl md:text-2xl font-display font-black text-brand-charcoal mb-2 uppercase leading-tight">
               {t('rush_leave_confirm_title') || "Abandonar Jogo?"}
             </h3>
@@ -295,7 +295,7 @@ export const RushMode: React.FC<RushModeProps> = ({
 
       {/* RUSH SELECT: Landing view with Rules and Leaderboard */}
       {rushGameState === "RUSH_SELECT" && (
-        <div className="w-full max-w-4xl bg-brand-linen rounded-card shadow-elevated flex flex-col md:flex-row overflow-hidden animate-slide-up border-4 border-brand-charcoal max-h-[92vh] md:max-h-[85vh]" id="rush-select-screen">
+        <div className="w-full max-w-4xl bg-brand-linen rounded-card shadow-elevated flex flex-col md:flex-row overflow-visible md:overflow-hidden animate-slide-up border-3 sm:border-4 border-brand-charcoal md:max-h-[86dvh] my-auto shrink-0" id="rush-select-screen">
           {/* Left Panel: High Fidelity Leaderboard */}
           <RushLeaderboard
             leaderboardLoading={leaderboardLoading}
@@ -307,7 +307,7 @@ export const RushMode: React.FC<RushModeProps> = ({
           />
 
           {/* Right Panel: Mode Selection and Rules */}
-          <div className="md:w-1/2 p-6 md:p-8 flex flex-col justify-center overflow-y-auto custom-scroll" id="rush-mode-selection">
+          <div className="md:w-1/2 p-4 sm:p-6 md:p-8 flex flex-col justify-start md:justify-center md:overflow-y-auto custom-scroll" id="rush-mode-selection">
             <div className="text-center md:text-left mb-6">
               <h1 className="text-3xl md:text-4xl font-display font-black text-brand-charcoal leading-none uppercase tracking-tight mb-2">
                 {t('rush_title') || "Hora do Lodo"}
@@ -392,10 +392,10 @@ export const RushMode: React.FC<RushModeProps> = ({
 
       {/* RUSH PLAYING: Redesigned interactive active game HUD and shell */}
       {rushGameState === "RUSH_PLAYING" && selectedRecipe && (
-        <div className={`w-full h-full md:h-auto md:max-h-[92vh] max-w-4xl bg-brand-linen rounded-card shadow-elevated flex flex-col overflow-hidden animate-slide-up border-4 border-brand-charcoal`} id="rush-playing-screen">
+        <div className="w-full flex-1 min-h-0 md:flex-none md:h-full md:max-h-[92dvh] max-w-4xl bg-brand-linen rounded-card shadow-elevated flex flex-col overflow-hidden animate-slide-up border-3 sm:border-4 border-brand-charcoal" id="rush-playing-screen">
           
           {/* Active HUD Dashboard Top Bar */}
-          <div className="bg-white border-b-4 border-brand-charcoal p-4 grid grid-cols-3 gap-2 items-center">
+          <div className="bg-white border-b-3 sm:border-b-4 border-brand-charcoal p-2.5 sm:p-4 grid grid-cols-3 gap-1.5 sm:gap-2 items-center shrink-0">
             {/* Score Block */}
             <div className="flex flex-col items-start" id="rush-score-hud">
               <span className="text-[10px] font-body font-black uppercase text-brand-charcoal/50 tracking-wider">
@@ -442,7 +442,7 @@ export const RushMode: React.FC<RushModeProps> = ({
           </div>
 
           {/* Core Recipe Challenge Area */}
-          <div className="p-4 md:p-6 bg-white border-b-4 border-brand-charcoal text-center space-y-3 relative">
+          <div className="p-3 sm:p-4 md:p-6 bg-white border-b-3 sm:border-b-4 border-brand-charcoal text-center space-y-1.5 sm:space-y-3 relative shrink-0">
             <div className="flex flex-wrap justify-center gap-2 items-center">
               <span className="text-[9px] font-display font-black uppercase tracking-widest bg-brand-charcoal text-white px-2 py-0.5 rounded-full">
                 {selectedRecipe.category === "HOUSE" ? "Poke Bowl" : selectedRecipe.category === "GREEN" ? "Salad Bowl" : "Smoothie"}
@@ -454,13 +454,13 @@ export const RushMode: React.FC<RushModeProps> = ({
               )}
             </div>
 
-            <h2 className="text-2xl md:text-3xl font-display font-black text-brand-charcoal leading-none uppercase tracking-tight">
+            <h2 className="text-xl sm:text-2xl md:text-3xl font-display font-black text-brand-charcoal leading-none uppercase tracking-tight">
               {selectedRecipe.name}
             </h2>
 
             {/* Sub-instructions */}
-            <div className="space-y-1">
-              <p className="text-sm font-display font-black text-brand-tomato uppercase tracking-wide">
+            <div className="space-y-0.5 sm:space-y-1">
+              <p className="text-xs sm:text-sm font-display font-black text-brand-tomato uppercase tracking-wide">
                 {t(('phase_' + getCurrentPhaseKey()) as TranslationKey)}
               </p>
               <p className="text-xs font-body text-text-muted">
@@ -470,15 +470,15 @@ export const RushMode: React.FC<RushModeProps> = ({
 
             {/* Live Progress Indicators - Selected items in current phase */}
             {currentSelections.length > 0 && (
-              <div className="pt-2 flex flex-col items-center space-y-1" aria-label="Ingredientes selecionados nesta fase">
+              <div className="pt-1 flex flex-col items-center space-y-1" aria-label="Ingredientes selecionados nesta fase">
                 <span className="text-[9px] font-display font-black text-brand-charcoal/40 uppercase tracking-widest">
                   Selecionado nesta fase:
                 </span>
-                <div className="flex flex-wrap justify-center gap-1.5 max-w-xl">
+                <div className="flex flex-wrap justify-center gap-1.5 max-w-xl max-h-14 overflow-y-auto custom-scroll">
                   {currentSelections.map((item, i) => (
                     <span 
                       key={i} 
-                      className="inline-flex items-center gap-1 bg-brand-butter border border-brand-charcoal px-2.5 py-1 rounded-full text-[10px] font-body font-bold text-brand-charcoal shadow-sm"
+                      className="inline-flex items-center gap-1 bg-brand-butter border border-brand-charcoal px-2.5 py-0.5 rounded-full text-[10px] font-body font-bold text-brand-charcoal shadow-sm"
                     >
                       <IconCheck size={10} className="text-brand-tomato" />
                       {item}
@@ -490,8 +490,8 @@ export const RushMode: React.FC<RushModeProps> = ({
           </div>
 
           {/* Interactive Option Selection Grid */}
-          <div className={`flex-1 overflow-y-auto p-4 md:p-6 custom-scroll ${scrollClass} bg-brand-linen/40 pb-6`}>
-            <div className={getCurrentPhaseKey() === 'base' ? "base-options" : `grid gap-3 w-full p-1 ${phaseOptions.length > 6 ? 'grid-cols-2 sm:grid-cols-3 md:grid-cols-4' : 'grid-cols-2 sm:grid-cols-3'}`}>
+          <div className={`flex-1 min-h-0 overflow-y-auto overflow-x-hidden p-3 sm:p-4 md:p-6 custom-scroll ${scrollClass} bg-brand-linen/40 pb-6`}>
+            <div className={getCurrentPhaseKey() === 'base' ? "base-options" : `grid gap-2.5 sm:gap-3 w-full p-0.5 ${phaseOptions.length > 6 ? 'grid-cols-2 sm:grid-cols-3 md:grid-cols-4' : 'grid-cols-2 sm:grid-cols-3'}`}>
               {phaseOptions.map((ing, idx) => {
                 const count = currentSelections.filter(i => i === ing).length;
                 let isChosen = count > 0;
@@ -523,12 +523,12 @@ export const RushMode: React.FC<RushModeProps> = ({
             </div>
           </div>
 
-          {/* Active Control Action Row (Sticky and accessible) */}
-          <div className="sticky bottom-0 z-20 p-4 border-t-4 border-brand-charcoal bg-white/95 backdrop-blur-sm flex justify-between items-center shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.05)]">
+          {/* Active Control Action Row (Persistent shrink-0 footer) */}
+          <div className="shrink-0 z-20 p-3 sm:p-4 border-t-3 sm:border-t-4 border-brand-charcoal bg-white/95 backdrop-blur-sm flex justify-between items-center shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.05)]">
             <button 
               onClick={handleOpenExitModal} 
               aria-label="Voltar ao início do lodo"
-              className="p-3 bg-brand-linen hover:bg-brand-linen/80 text-brand-charcoal rounded-button border-2 border-brand-charcoal shadow-soft hover:-translate-y-0.5 transition-all active:translate-y-0"
+              className="min-w-[44px] min-h-[44px] flex items-center justify-center p-2.5 bg-brand-linen hover:bg-brand-linen/80 text-brand-charcoal rounded-button border-2 border-brand-charcoal shadow-soft hover:-translate-y-0.5 transition-all active:translate-y-0 cursor-pointer"
             >
               <IconHome size={22} />
             </button>
@@ -536,7 +536,7 @@ export const RushMode: React.FC<RushModeProps> = ({
             <button 
               onClick={handleUndo} 
               disabled={currentSelections.length === 0} 
-              className="flex items-center gap-2 px-6 py-3.5 bg-brand-butter hover:bg-brand-butter/90 border-2 border-brand-charcoal rounded-button text-brand-charcoal font-display font-black text-xs uppercase tracking-wide shadow-soft disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:translate-y-0 disabled:shadow-soft transition-all hover:-translate-y-0.5 active:translate-y-0"
+              className="flex items-center gap-2 px-5 py-3 min-h-[44px] bg-brand-butter hover:bg-brand-butter/90 border-2 border-brand-charcoal rounded-button text-brand-charcoal font-display font-black text-xs uppercase tracking-wide shadow-soft disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:translate-y-0 disabled:shadow-soft transition-all hover:-translate-y-0.5 active:translate-y-0 cursor-pointer"
               aria-label="Desfazer última seleção"
             >
               <IconArrowLeft size={16}/> {t('btn_undo')}
@@ -547,7 +547,7 @@ export const RushMode: React.FC<RushModeProps> = ({
 
       {/* RUSH ERROR: Redesigned feedback view on lost life */}
       {rushGameState === "RUSH_ERROR" && (
-        <div className="text-center p-6 md:p-8 bg-brand-linen border-4 border-brand-charcoal rounded-card shadow-elevated animate-slide-up mx-4 max-w-md w-full" id="rush-error-screen">
+        <div className="text-center p-5 sm:p-6 md:p-8 bg-brand-linen border-4 border-brand-charcoal rounded-card shadow-elevated animate-slide-up mx-2 sm:mx-4 max-w-md w-full my-auto shrink-0" id="rush-error-screen">
           <div className="w-16 h-16 bg-brand-tomato/10 text-brand-tomato rounded-full flex items-center justify-center border-2 border-brand-charcoal mx-auto mb-4" aria-hidden="true">
             💔
           </div>
@@ -574,7 +574,7 @@ export const RushMode: React.FC<RushModeProps> = ({
 
           <button 
             onClick={consumeRushLife} 
-            className="w-full bg-brand-tomato hover:bg-brand-tomato/90 text-white p-4 rounded-button font-display font-black text-base border-2 border-brand-charcoal shadow-soft transition-all active:translate-y-0.5 uppercase tracking-wide animate-pulse-fast"
+            className="w-full min-h-[46px] bg-brand-tomato hover:bg-brand-tomato/90 text-white p-4 rounded-button font-display font-black text-base border-2 border-brand-charcoal shadow-soft transition-all active:translate-y-0.5 uppercase tracking-wide animate-pulse-fast cursor-pointer"
           >
             {t('btn_continue') || "Continuar"}
           </button>
@@ -583,7 +583,7 @@ export const RushMode: React.FC<RushModeProps> = ({
 
       {/* RUSH GAME OVER: Redesigned final result screen with score submitting and leaderboard saving */}
       {rushGameState === "RUSH_GAME_OVER" && (
-        <div className="relative text-center p-6 md:p-8 bg-brand-linen border-4 border-brand-charcoal rounded-card shadow-elevated animate-slide-up mx-4 max-w-md w-full overflow-y-auto max-h-[92vh] custom-scroll" id="rush-gameover-screen">
+        <div className="relative text-center p-5 sm:p-6 md:p-8 bg-brand-linen border-4 border-brand-charcoal rounded-card shadow-elevated animate-slide-up mx-2 sm:mx-4 max-w-md w-full my-auto shrink-0" id="rush-gameover-screen">
           <div className="absolute top-3 right-3">
             <SoundToggleButton language={language} compact />
           </div>

@@ -128,7 +128,7 @@ export const SlopClockArenaGame: React.FC<SlopClockArenaGameProps> = ({
 
   if (loading) {
     return (
-      <div className="bg-brand-linen safe-screen min-h-[100dvh] w-full flex items-center justify-center font-sans">
+      <div className="bg-brand-linen safe-screen app-viewport w-full overflow-y-auto overflow-x-hidden custom-scroll flex items-center justify-center font-sans">
         <div className="text-center space-y-4">
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-brand-tomato mx-auto"></div>
           <p className="text-brand-charcoal font-semibold">
@@ -141,7 +141,7 @@ export const SlopClockArenaGame: React.FC<SlopClockArenaGameProps> = ({
 
   if (!challenge) {
     return (
-      <div className="bg-brand-linen safe-screen min-h-[100dvh] w-full flex items-center justify-center font-sans p-4">
+      <div className="bg-brand-linen safe-screen app-viewport w-full overflow-y-auto overflow-x-hidden custom-scroll flex items-center justify-center font-sans p-4">
         <div className="bg-white border-4 border-brand-charcoal rounded-card p-6 shadow-elevated max-w-sm text-center">
           <ShieldAlert className="text-brand-tomato mx-auto mb-4" size={48} />
           <h3 className="font-display font-black text-xl mb-2">
@@ -170,7 +170,7 @@ export const SlopClockArenaGame: React.FC<SlopClockArenaGameProps> = ({
   const sortedParticipants = [...participants].sort((a, b) => b.totalScore - a.totalScore);
 
   return (
-    <div className="bg-brand-linen min-h-[100dvh] w-full flex flex-col font-sans">
+    <div className="bg-brand-linen safe-screen app-viewport w-full overflow-y-auto overflow-x-hidden custom-scroll flex flex-col font-sans">
       {/* 1. Header & Live Hud bar */}
       <div className="bg-white border-b-4 border-brand-charcoal py-2 sm:py-4 px-3 sm:px-6 md:px-8 sticky top-0 z-40 shadow-soft">
         <div className="max-w-7xl mx-auto flex flex-row items-center justify-between gap-2 md:gap-4">

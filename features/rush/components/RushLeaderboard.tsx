@@ -22,7 +22,7 @@ export const RushLeaderboard: React.FC<RushLeaderboardProps> = ({
 }) => {
   return (
     <div 
-      className="md:w-1/2 bg-brand-linen p-4 sm:p-6 md:p-8 border-b md:border-b-0 md:border-r-4 border-brand-charcoal flex flex-col min-h-0 h-full max-h-[420px] md:max-h-none" 
+      className="md:w-1/2 bg-brand-linen p-4 sm:p-6 md:p-8 border-b-3 md:border-b-0 md:border-r-4 border-brand-charcoal flex flex-col min-h-0 md:h-full max-h-[340px] sm:max-h-[400px] md:max-h-none" 
       id="rush-leaderboard"
       aria-label={t('rush_leaderboard_title')}
     >

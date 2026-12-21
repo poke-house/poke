@@ -79,7 +79,7 @@ export const ArenaLobby: React.FC<ArenaLobbyProps> = ({
   };
 
   return (
-    <div className="w-full max-w-4xl mx-auto px-3 sm:px-6 py-3 sm:py-6 animate-fade-in font-sans text-brand-charcoal min-h-[100dvh] flex flex-col gap-3 sm:gap-6">
+    <div className="w-full max-w-4xl mx-auto px-3 sm:px-6 py-2 sm:py-4 animate-fade-in font-sans text-brand-charcoal flex flex-col gap-3 sm:gap-6">
       {/* Lobby Header bar */}
       <div className="bg-white border-3 sm:border-4 border-brand-charcoal rounded-card p-3 sm:p-5 shadow-soft flex flex-col sm:flex-row items-center justify-between gap-3 sm:gap-4 shrink-0">
         <div className="flex items-center gap-3 sm:gap-4 text-center sm:text-left">

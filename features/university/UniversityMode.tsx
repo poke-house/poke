@@ -66,6 +66,8 @@ export function UniversityMode({
     }, [pendingFinish, bowlAnimating]);
     const [showExitConfirm, setShowExitConfirm] = useState(false);
     const exitModalRef = useRef<HTMLDivElement>(null);
+    const contentScrollRef = useRef<HTMLDivElement>(null);
+    const feedbackBoxRef = useRef<HTMLDivElement>(null);
     const completionRunIdRef = useRef<number>(0);
     const playedVictoryRunIdRef = useRef<number | null>(null);
 
@@ -121,7 +123,7 @@ export function UniversityMode({
         }
     }, [showExitConfirm]);
 
-    // Reset memory practice step inputs whenever step index, recipe, size, or mode changes
+    // Reset memory practice step inputs and scroll position to top whenever step, recipe, size, or mode changes
     useEffect(() => {
         setMemSelectedIngredient(null);
         setMemSelectedQuantity(null);
@@ -129,7 +131,17 @@ export function UniversityMode({
         setMemOmittedOptional(false);
         setMemError(null);
         setMemHintShown(false);
-    }, [currentStepIndex, selectedRecipe, selectedSize, mode]);
+        if (contentScrollRef.current) {
+            contentScrollRef.current.scrollTo({ top: 0, behavior: 'auto' });
+        }
+    }, [currentStepIndex, selectedRecipe, selectedSize, mode, gameState]);
+
+    // Ensure validation feedback (error/hint/success) is scrolled into view when displayed
+    useEffect(() => {
+        if ((memError || memStepValidated || memHintShown) && feedbackBoxRef.current) {
+            feedbackBoxRef.current.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+    }, [memError, memStepValidated, memHintShown]);
 
     // Play victory jingle strictly once when the entire bowl is completed
     useEffect(() => {
@@ -319,6 +331,13 @@ export function UniversityMode({
         confirmMemoryStepAdded(currentStep, true);
     };
 
+    const handleRetryMemoryStep = () => {
+        setMemError(null);
+        if (contentScrollRef.current) {
+            contentScrollRef.current.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+    };
+
     const handleAdvanceMemory = () => {
         if (!memStepValidated || bowlAnimating || pendingFinish) return;
         advanceMemoryStep(() => {
@@ -377,8 +396,8 @@ export function UniversityMode({
             return renderSmoothieCup(addedItems.length, activeSteps.length);
         }
         return (
-            <div className="flex flex-col items-center gap-2">
-                <div className="w-36 h-36 sm:w-44 sm:h-44 md:w-56 md:h-56 mx-auto">
+            <div className="flex flex-col items-center gap-1.5 sm:gap-2">
+                <div className="w-28 h-28 min-[375px]:w-32 min-[375px]:h-32 sm:w-44 sm:h-44 md:w-52 md:h-52 mx-auto">
                     <UniversityBowl
                         steps={bowlStepsForIllustration}
                         step={completedIllustrationCount}
@@ -520,10 +539,23 @@ export function UniversityMode({
         );
     };
 
+    const isPlayingActive = gameState === 'UNIVERSITY_PLAYING' && Boolean(selectedRecipe) && Boolean(currentStep);
+    const isLastActiveStep = currentStepIndex >= activeSteps.length - 1;
+
     return (
-        <div className="safe-screen fixed inset-0 w-full h-[100dvh] font-sans text-brand-charcoal flex flex-col overflow-hidden bg-brand-linen px-3 py-2.5 sm:p-4 md:p-6 select-none">
-            {/* Compact Top Brand Bar */}
-            <div className="max-w-3xl w-full mx-auto flex items-center justify-between gap-2 mb-2.5 sm:mb-4 shrink-0">
+        <div
+            className={`${
+                isPlayingActive ? 'safe-screen-top' : 'safe-screen'
+            } fixed inset-0 w-full app-viewport font-sans text-brand-charcoal flex flex-col overflow-hidden bg-brand-linen ${
+                isPlayingActive ? 'px-2 pt-2 pb-0 sm:p-4 md:p-6' : 'px-3 py-2.5 sm:p-4 md:p-6'
+            } select-none`}
+        >
+            {/* Compact Top Brand Bar (hidden on small screens during active assembly to maximize workspace) */}
+            <div
+                className={`max-w-3xl w-full mx-auto flex items-center justify-between gap-2 mb-2 sm:mb-4 shrink-0 ${
+                    isPlayingActive ? 'hidden sm:flex' : 'flex'
+                }`}
+            >
                 <div className="flex items-center gap-2 min-w-0">
                     <div className="bg-brand-mochi text-white p-2 rounded-xl border-2 border-brand-charcoal shadow-[2px_2px_0px_#080D09] shrink-0">
                         <IconUniversity size={20} />
@@ -542,7 +574,7 @@ export function UniversityMode({
                                 stopVictorySound();
                                 resetToHome();
                             }}
-                            className="bg-brand-butter hover:bg-brand-butter/90 text-brand-charcoal px-3 py-2 rounded-full font-functional text-xs sm:text-sm uppercase tracking-wider border-2 border-brand-charcoal transition-all shadow-[2px_2px_0px_#080D09] flex items-center gap-1.5 active:translate-y-0.5 shrink-0 cursor-pointer min-h-[40px]"
+                            className="bg-brand-butter hover:bg-brand-butter/90 text-brand-charcoal px-3 py-2 rounded-full font-functional text-xs sm:text-sm uppercase tracking-wider border-2 border-brand-charcoal transition-all shadow-[2px_2px_0px_#080D09] flex items-center gap-1.5 active:translate-y-0.5 shrink-0 cursor-pointer min-h-[44px]"
                             aria-label={t('btn_menu_main')}
                         >
                             <IconHome size={16} />
@@ -553,7 +585,13 @@ export function UniversityMode({
             </div>
 
             {/* Main View Container */}
-            <div className="safe-bottom max-w-3xl w-full mx-auto flex-1 min-h-0 flex flex-col justify-start items-center overflow-y-auto overflow-x-hidden custom-scroll pb-4">
+            <div
+                className={`max-w-3xl w-full mx-auto flex-1 min-h-0 flex flex-col justify-start items-center ${
+                    isPlayingActive
+                        ? 'overflow-hidden pb-0 sm:pb-2'
+                        : 'overflow-y-auto overflow-x-hidden custom-scroll pb-4'
+                }`}
+            >
                 {/* 1. UNIFIED SELECTION SCREEN (Category + Recipe + Conditional Size + CTA) */}
                 {gameState === 'UNIVERSITY_SELECT' && (
                     <div className="w-full bg-white border-3 border-brand-charcoal rounded-[24px] shadow-[5px_5px_0px_#080D09] p-3.5 sm:p-6 space-y-4 sm:space-y-5 min-w-0">
@@ -673,73 +711,73 @@ export function UniversityMode({
                     </div>
                 )}
 
-                {/* 2. ACTIVE ASSEMBLY / MEMORY PRACTICE SCREEN */}
+                {/* 2. ACTIVE ASSEMBLY / MEMORY PRACTICE SCREEN — 3-REGION ARCHITECTURE */}
                 {gameState === 'UNIVERSITY_PLAYING' && selectedRecipe && currentStep && (
-                    <div className="w-full bg-white border-3 border-brand-charcoal rounded-[24px] shadow-[5px_5px_0px_#080D09] flex flex-col overflow-hidden min-w-0">
-                        {/* Clean Header with Bowl Name, Size, Single Progress Indicator, and Exit */}
-                        <div className="bg-brand-linen border-b-2 border-brand-charcoal px-3.5 py-3 sm:px-5 flex items-center justify-between gap-2 shrink-0">
+                    <div
+                        className="w-full flex-1 min-h-0 bg-white border-3 border-brand-charcoal rounded-t-[20px] rounded-b-none sm:rounded-[24px] shadow-[5px_5px_0px_#080D09] flex flex-col overflow-hidden min-w-0"
+                        id="university-active-shell"
+                    >
+                        {/* REGION A: COMPACT HEADER (shrink-0) */}
+                        <header className="bg-brand-linen border-b-2 border-brand-charcoal px-3 py-2 sm:px-5 sm:py-3 flex items-center justify-between gap-2 shrink-0">
                             <div className="min-w-0 flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-                                <span className="font-display text-sm sm:text-base font-black text-brand-charcoal break-words">
+                                <span className="font-display text-sm sm:text-base font-black text-brand-charcoal truncate max-w-[160px] min-[390px]:max-w-none">
                                     {selectedRecipe.name}
                                 </span>
-                                <span className="text-xs font-functional uppercase tracking-wider text-brand-burgundy">
+                                <span className="text-[11px] sm:text-xs font-functional uppercase tracking-wider text-brand-burgundy shrink-0">
                                     {getSizeDisplayLabel(selectedRecipe, selectedSize)}
                                 </span>
                             </div>
 
-                            <div className="flex items-center gap-2.5 shrink-0">
-                                <span className="font-condensed font-black uppercase text-xs sm:text-sm tracking-wider text-brand-charcoal bg-brand-butter py-1 px-2.5 rounded-full border border-brand-charcoal whitespace-nowrap">
+                            <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                                <span className="font-condensed font-black uppercase text-[11px] sm:text-sm tracking-wider text-brand-charcoal bg-brand-butter py-1 px-2 sm:px-2.5 rounded-full border border-brand-charcoal whitespace-nowrap">
                                     {isEn
                                         ? `Step ${currentStepIndex + 1} of ${activeSteps.length}`
                                         : `Passo ${currentStepIndex + 1} de ${activeSteps.length}`}
                                 </span>
+                                <div className="sm:hidden">
+                                    <SoundToggleButton language={language} compact />
+                                </div>
                                 <button
                                     type="button"
                                     onClick={() => setShowExitConfirm(true)}
-                                    className="text-brand-charcoal hover:text-brand-tomato transition-colors p-1.5 rounded-lg cursor-pointer"
+                                    className="text-brand-charcoal hover:text-brand-tomato transition-colors min-w-[44px] min-h-[44px] flex items-center justify-center rounded-lg cursor-pointer"
                                     aria-label={isEn ? 'Exit training' : 'Sair do treino'}
                                 >
                                     <IconX size={18} />
                                 </button>
                             </div>
-                        </div>
+                        </header>
 
-                        {/* Main Body: Illustration + Controls */}
-                        <div className="flex flex-col md:flex-row divide-y-2 md:divide-y-0 md:divide-x-2 divide-brand-charcoal">
-                            {/* Illustration Area */}
-                            <div className="bg-brand-linen/30 px-4 py-3 sm:p-5 flex items-center justify-center md:w-[42%] shrink-0">
+                        {/* REGION B: MAIN SCROLLABLE CONTENT (flex-1 min-h-0 overflow-y-auto) */}
+                        <div className="flex-1 min-h-0 flex flex-col md:flex-row md:divide-x-2 divide-brand-charcoal overflow-hidden">
+                            {/* Desktop/Tablet Left Illustration Column */}
+                            <div className="hidden md:flex bg-brand-linen/30 p-5 items-center justify-center md:w-[40%] shrink-0 overflow-y-auto custom-scroll">
                                 {renderVisual()}
                             </div>
 
-                            {/* Action Area */}
-                            <div className="flex-1 p-3.5 sm:p-5 flex flex-col justify-between gap-4 min-w-0">
-                                {mode === 'GUIDED' ? (
-                                    /* GUIDED ASSEMBLY */
-                                    <div className="space-y-4">
-                                        <div className="space-y-1.5">
-                                            <span className="text-xs font-functional uppercase tracking-wider text-brand-burgundy block">
-                                                {getPhaseTitle(currentStep.phase)}
-                                            </span>
-                                            <h2 className="font-display text-lg sm:text-xl font-black text-brand-charcoal leading-snug break-words">
-                                                {formatStepInstruction(currentStep, lang)}
-                                            </h2>
-                                        </div>
+                            {/* Scrollable Interactive Content Area (on mobile, illustration scrolls smoothly with options) */}
+                            <div
+                                ref={contentScrollRef}
+                                className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden custom-scroll min-w-0"
+                                id="university-content-scroll"
+                            >
+                                {/* Mobile Illustration (accompanies scroll naturally so options & controls never starve) */}
+                                <div className="md:hidden bg-brand-linen/30 border-b-2 border-brand-charcoal/15 px-3 py-2 flex items-center justify-center">
+                                    {renderVisual()}
+                                </div>
 
-                                        <div className="space-y-2.5 pt-1">
-                                            <button
-                                                type="button"
-                                                disabled={bowlAnimating || pendingFinish}
-                                                aria-busy={bowlAnimating || pendingFinish}
-                                                onClick={() =>
-                                                    !bowlAnimating && !pendingFinish && advanceGuidedStep(false, () => {
-                                                        setPendingFinish(true);
-                                                    })
-                                                }
-                                                className="w-full py-3.5 px-4 rounded-2xl border-2 border-brand-charcoal bg-brand-butter hover:bg-brand-butter/90 text-brand-charcoal font-functional text-base sm:text-lg uppercase tracking-wider shadow-[4px_4px_0px_#080D09] active:translate-y-0.5 transition-all cursor-pointer flex items-center justify-center gap-2 min-h-[48px] disabled:opacity-60 disabled:cursor-wait"
-                                            >
-                                                <span>{bowlAnimating || pendingFinish ? (isEn ? 'Adding…' : 'A adicionar…') : getGuidedButtonLabel()}</span>
-                                                <IconArrowRight size={18} />
-                                            </button>
+                                <div className="p-3 sm:p-5 pb-6 space-y-3.5 min-w-0">
+                                    {mode === 'GUIDED' ? (
+                                        /* GUIDED ASSEMBLY */
+                                        <div className="space-y-3">
+                                            <div className="space-y-1">
+                                                <span className="text-xs font-functional uppercase tracking-wider text-brand-burgundy block">
+                                                    {getPhaseTitle(currentStep.phase)}
+                                                </span>
+                                                <h2 className="font-display text-base sm:text-xl font-black text-brand-charcoal leading-snug break-words">
+                                                    {formatStepInstruction(currentStep, lang)}
+                                                </h2>
+                                            </div>
 
                                             {currentStep.isOptional && (
                                                 <button
@@ -751,126 +789,87 @@ export function UniversityMode({
                                                     }
                                                     className="w-full py-2.5 px-4 rounded-xl border-2 border-brand-charcoal/40 bg-brand-linen/70 hover:bg-brand-sorbet/40 text-brand-charcoal font-body font-bold text-xs sm:text-sm transition-colors cursor-pointer min-h-[44px]"
                                                 >
-                                                    {isEn ? 'Skip optional' : 'Omitir opcional'}
+                                                    {isEn ? 'Skip optional ingredient' : 'Omitir ingrediente opcional'}
                                                 </button>
                                             )}
                                         </div>
-                                    </div>
-                                ) : (
-                                    /* MEMORY PRACTICE */
-                                    <div className="space-y-3.5 min-w-0">
-                                        <div className="space-y-1">
-                                            <div className="flex items-center justify-between gap-2">
-                                                <span className="text-xs font-functional uppercase tracking-wider text-brand-burgundy">
-                                                    {getPhaseTitle(currentStep.phase)}
-                                                </span>
-                                                <span className="text-xs font-body font-bold text-brand-charcoal/60">
-                                                    {isEn ? 'Memory practice' : 'Prática de memória'}
-                                                </span>
-                                            </div>
-                                            <h2 className="font-display text-base sm:text-lg font-black text-brand-charcoal leading-snug">
-                                                {currentStep.phase === 'sesame'
-                                                    ? isEn
-                                                        ? 'Does this recipe include sesame?'
-                                                        : 'Esta receita leva sésamo?'
-                                                    : isEn
-                                                    ? 'Choose the ingredient and quantity'
-                                                    : 'Escolhe o ingrediente e a quantidade'}
-                                            </h2>
-                                        </div>
-
-                                        {currentStep.phase === 'sesame' ? (
-                                            /* Sesame Yes/No Selector */
-                                            <div className="grid grid-cols-2 gap-2.5">
-                                                {(['Sim', 'Não'] as const).map((opt) => {
-                                                    const selected = memSelectedIngredient === opt;
-                                                    const label =
-                                                        opt === 'Sim'
-                                                            ? isEn
-                                                                ? 'Yes'
-                                                                : 'Sim'
-                                                            : isEn
-                                                            ? 'No'
-                                                            : 'Não';
-                                                    return (
-                                                        <button
-                                                            key={opt}
-                                                            type="button"
-                                                            disabled={memStepValidated}
-                                                            onClick={() => handleSelectMemoryIngredient(opt)}
-                                                            className={`p-3 rounded-xl border-2 font-body font-bold text-sm transition-all cursor-pointer min-h-[46px] flex items-center justify-center gap-1.5 ${
-                                                                selected
-                                                                    ? 'bg-brand-butter border-brand-charcoal text-brand-charcoal shadow-[3px_3px_0px_#080D09]'
-                                                                    : 'bg-brand-linen/40 border-brand-charcoal/30 text-brand-charcoal hover:border-brand-charcoal'
-                                                            } ${memStepValidated ? 'opacity-80 cursor-default' : ''}`}
-                                                        >
-                                                            <span>{label}</span>
-                                                            {selected && <IconCheck size={14} />}
-                                                        </button>
-                                                    );
-                                                })}
-                                            </div>
-                                        ) : (
-                                            /* Ingredient + Quantity Selectors */
-                                            <div className="space-y-3 min-w-0">
-                                                <div className="space-y-1.5">
-                                                    <span className="block text-[11px] font-functional uppercase tracking-wider text-brand-charcoal/70">
-                                                        {isEn ? 'Ingredient' : 'Ingrediente'}
+                                    ) : (
+                                        /* MEMORY PRACTICE */
+                                        <div className="space-y-3 min-w-0">
+                                            <div className="space-y-0.5">
+                                                <div className="flex items-center justify-between gap-2">
+                                                    <span className="text-xs font-functional uppercase tracking-wider text-brand-burgundy">
+                                                        {getPhaseTitle(currentStep.phase)}
                                                     </span>
-                                                    <div className="grid grid-cols-2 gap-2">
-                                                        {memoryIngredientOptions.map((ing) => {
-                                                            const selected = memSelectedIngredient === ing;
-                                                            return (
-                                                                <button
-                                                                    key={ing}
-                                                                    type="button"
-                                                                    disabled={memStepValidated}
-                                                                    onClick={() => handleSelectMemoryIngredient(ing)}
-                                                                    className={`px-2.5 py-2 rounded-xl border-2 text-left font-body font-bold text-xs sm:text-sm transition-all cursor-pointer min-w-0 min-h-[44px] flex items-center justify-between gap-1 ${
-                                                                        selected
-                                                                            ? 'bg-brand-butter border-brand-charcoal text-brand-charcoal shadow-[2px_2px_0px_#080D09]'
-                                                                            : 'bg-brand-linen/40 border-brand-charcoal/25 text-brand-charcoal hover:border-brand-charcoal'
-                                                                    } ${memStepValidated ? 'opacity-80 cursor-default' : ''}`}
-                                                                >
-                                                                    <span className="break-words leading-tight">{ing}</span>
-                                                                    {selected && (
-                                                                        <IconCheck size={12} className="shrink-0" />
-                                                                    )}
-                                                                </button>
-                                                            );
-                                                        })}
-                                                    </div>
+                                                    <span className="text-[11px] sm:text-xs font-body font-bold text-brand-charcoal/60">
+                                                        {isEn ? 'Memory practice' : 'Prática de memória'}
+                                                    </span>
                                                 </div>
+                                                <h2 className="font-display text-base sm:text-lg font-black text-brand-charcoal leading-snug">
+                                                    {currentStep.phase === 'sesame'
+                                                        ? isEn
+                                                            ? 'Does this recipe include sesame?'
+                                                            : 'Esta receita leva sésamo?'
+                                                        : isEn
+                                                        ? 'Choose the ingredient and quantity'
+                                                        : 'Escolhe o ingrediente e a quantidade'}
+                                                </h2>
+                                            </div>
 
-                                                <div className="space-y-1.5">
-                                                    <span className="block text-[11px] font-functional uppercase tracking-wider text-brand-charcoal/70">
-                                                        {isEn ? 'Quantity' : 'Quantidade'}
-                                                    </span>
-                                                    {memoryQuantityOptions.length === 0 ? (
-                                                        <p className="text-xs font-body text-brand-charcoal/55 italic py-1">
-                                                            {isEn
-                                                                ? 'Select an ingredient above first.'
-                                                                : 'Seleciona primeiro o ingrediente acima.'}
-                                                        </p>
-                                                    ) : (
-                                                        <div className="grid grid-cols-2 gap-2">
-                                                            {memoryQuantityOptions.map((qty) => {
-                                                                const selected = memSelectedQuantity === qty.key;
+                                            {currentStep.phase === 'sesame' ? (
+                                                /* Sesame Yes/No Selector */
+                                                <div className="grid grid-cols-2 gap-2.5">
+                                                    {(['Sim', 'Não'] as const).map((opt) => {
+                                                        const selected = memSelectedIngredient === opt;
+                                                        const label =
+                                                            opt === 'Sim'
+                                                                ? isEn
+                                                                    ? 'Yes'
+                                                                    : 'Sim'
+                                                                : isEn
+                                                                ? 'No'
+                                                                : 'Não';
+                                                        return (
+                                                            <button
+                                                                key={opt}
+                                                                type="button"
+                                                                disabled={memStepValidated}
+                                                                onClick={() => handleSelectMemoryIngredient(opt)}
+                                                                className={`p-3 rounded-xl border-2 font-body font-bold text-sm transition-all cursor-pointer min-h-[46px] flex items-center justify-center gap-1.5 ${
+                                                                    selected
+                                                                        ? 'bg-brand-butter border-brand-charcoal text-brand-charcoal shadow-[3px_3px_0px_#080D09]'
+                                                                        : 'bg-brand-linen/40 border-brand-charcoal/30 text-brand-charcoal hover:border-brand-charcoal'
+                                                                } ${memStepValidated ? 'opacity-80 cursor-default' : ''}`}
+                                                            >
+                                                                <span>{label}</span>
+                                                                {selected && <IconCheck size={14} />}
+                                                            </button>
+                                                        );
+                                                    })}
+                                                </div>
+                                            ) : (
+                                                /* Ingredient + Quantity Selectors */
+                                                <div className="space-y-3 min-w-0">
+                                                    <div className="space-y-1.5">
+                                                        <span className="block text-[11px] font-functional uppercase tracking-wider text-brand-charcoal/70">
+                                                            {isEn ? 'Ingredient' : 'Ingrediente'}
+                                                        </span>
+                                                        <div className="grid grid-cols-1 min-[340px]:grid-cols-2 gap-2">
+                                                            {memoryIngredientOptions.map((ing) => {
+                                                                const selected = memSelectedIngredient === ing;
                                                                 return (
                                                                     <button
-                                                                        key={qty.key}
+                                                                        key={ing}
                                                                         type="button"
                                                                         disabled={memStepValidated}
-                                                                        onClick={() => handleSelectMemoryQuantity(qty.key)}
+                                                                        onClick={() => handleSelectMemoryIngredient(ing)}
                                                                         className={`px-2.5 py-2 rounded-xl border-2 text-left font-body font-bold text-xs sm:text-sm transition-all cursor-pointer min-w-0 min-h-[44px] flex items-center justify-between gap-1 ${
                                                                             selected
-                                                                                ? 'bg-brand-sorbet border-brand-charcoal text-brand-burgundy shadow-[2px_2px_0px_#080D09]'
-                                                                                : 'bg-white border-brand-charcoal/25 text-brand-charcoal hover:border-brand-charcoal'
+                                                                                ? 'bg-brand-butter border-brand-charcoal text-brand-charcoal shadow-[2px_2px_0px_#080D09]'
+                                                                                : 'bg-brand-linen/40 border-brand-charcoal/25 text-brand-charcoal hover:border-brand-charcoal'
                                                                         } ${memStepValidated ? 'opacity-80 cursor-default' : ''}`}
                                                                     >
-                                                                        <span className="break-words leading-tight">
-                                                                            {isEn ? qty.labelEn : qty.labelPt}
-                                                                        </span>
+                                                                        <span className="break-words leading-tight">{ing}</span>
                                                                         {selected && (
                                                                             <IconCheck size={12} className="shrink-0" />
                                                                         )}
@@ -878,116 +877,202 @@ export function UniversityMode({
                                                                 );
                                                             })}
                                                         </div>
-                                                    )}
+                                                    </div>
+
+                                                    <div className="space-y-1.5">
+                                                        <span className="block text-[11px] font-functional uppercase tracking-wider text-brand-charcoal/70">
+                                                            {isEn ? 'Quantity' : 'Quantidade'}
+                                                        </span>
+                                                        {memoryQuantityOptions.length === 0 ? (
+                                                            <p className="text-xs font-body text-brand-charcoal/55 italic py-1">
+                                                                {isEn
+                                                                    ? 'Select an ingredient above first.'
+                                                                    : 'Seleciona primeiro o ingrediente acima.'}
+                                                            </p>
+                                                        ) : (
+                                                            <div className="grid grid-cols-1 min-[340px]:grid-cols-2 gap-2">
+                                                                {memoryQuantityOptions.map((qty) => {
+                                                                    const selected = memSelectedQuantity === qty.key;
+                                                                    return (
+                                                                        <button
+                                                                            key={qty.key}
+                                                                            type="button"
+                                                                            disabled={memStepValidated}
+                                                                            onClick={() => handleSelectMemoryQuantity(qty.key)}
+                                                                            className={`px-2.5 py-2 rounded-xl border-2 text-left font-body font-bold text-xs sm:text-sm transition-all cursor-pointer min-w-0 min-h-[44px] flex items-center justify-between gap-1 ${
+                                                                                selected
+                                                                                    ? 'bg-brand-sorbet border-brand-charcoal text-brand-burgundy shadow-[2px_2px_0px_#080D09]'
+                                                                                    : 'bg-white border-brand-charcoal/25 text-brand-charcoal hover:border-brand-charcoal'
+                                                                            } ${memStepValidated ? 'opacity-80 cursor-default' : ''}`}
+                                                                        >
+                                                                            <span className="break-words leading-tight">
+                                                                                {isEn ? qty.labelEn : qty.labelPt}
+                                                                            </span>
+                                                                            {selected && (
+                                                                                <IconCheck size={12} className="shrink-0" />
+                                                                            )}
+                                                                        </button>
+                                                                    );
+                                                                })}
+                                                            </div>
+                                                        )}
+                                                    </div>
                                                 </div>
-                                            </div>
-                                        )}
+                                            )}
 
-                                        {/* Hint Box */}
-                                        {memHintShown && (
-                                            <div className="bg-brand-butter/60 border-2 border-brand-charcoal rounded-xl p-2.5 text-xs font-body text-brand-charcoal flex items-start gap-2">
-                                                <Lightbulb size={16} className="shrink-0 mt-0.5 text-brand-burgundy" />
-                                                <span className="font-bold break-words">
-                                                    {isEn ? 'Hint: ' : 'Dica: '}
-                                                    {formatStepInstruction(currentStep, lang)}
-                                                </span>
-                                            </div>
-                                        )}
-
-                                        {/* Error Box */}
-                                        {memError && !memStepValidated && (
-                                            <div className="bg-brand-tomato/12 border-2 border-brand-tomato rounded-xl p-2.5 text-xs font-body text-brand-charcoal flex items-start gap-2">
-                                                <AlertCircle size={16} className="shrink-0 mt-0.5 text-brand-tomato" />
-                                                <span className="font-bold break-words">{memError}</span>
-                                            </div>
-                                        )}
-
-                                        {/* Action Controls */}
-                                        {!memStepValidated ? (
-                                            <div className="space-y-2 pt-1">
-                                                <div className="flex flex-col sm:flex-row gap-2">
-                                                    <button
-                                                        type="button"
-                                                        disabled={!isMemoryAnswerFilled}
-                                                        onClick={handleValidateMemoryStep}
-                                                        className={`flex-1 py-3 px-4 rounded-xl border-2 font-functional text-sm sm:text-base uppercase tracking-wider transition-all min-h-[46px] flex items-center justify-center gap-1.5 ${
-                                                            isMemoryAnswerFilled
-                                                                ? 'bg-brand-butter hover:bg-brand-butter/90 border-brand-charcoal text-brand-charcoal shadow-[3px_3px_0px_#080D09] active:translate-y-0.5 cursor-pointer'
-                                                                : 'bg-gray-200 border-gray-400 text-gray-500 cursor-not-allowed opacity-70'
-                                                        }`}
-                                                    >
-                                                        <span>{isEn ? 'Validate step' : 'Validar passo'}</span>
-                                                    </button>
-
+                                            {/* Secondary Actions (Hint & Optional Omit) */}
+                                            {!memStepValidated && (
+                                                <div className="flex flex-wrap gap-2 pt-0.5">
                                                     <button
                                                         type="button"
                                                         onClick={handleShowHint}
-                                                        className="py-2.5 px-3.5 rounded-xl border-2 border-brand-charcoal bg-brand-linen hover:bg-brand-butter/50 text-brand-charcoal font-body font-bold text-xs sm:text-sm transition-colors cursor-pointer flex items-center justify-center gap-1.5 min-h-[44px]"
+                                                        className="flex-1 min-w-[130px] py-2.5 px-3.5 rounded-xl border-2 border-brand-charcoal bg-brand-linen hover:bg-brand-butter/50 text-brand-charcoal font-body font-bold text-xs sm:text-sm transition-colors cursor-pointer flex items-center justify-center gap-1.5 min-h-[44px]"
                                                     >
                                                         <Lightbulb size={15} />
                                                         <span>{isEn ? 'Show hint' : 'Mostrar dica'}</span>
                                                     </button>
-                                                </div>
 
-                                                {currentStep.isOptional && (
-                                                    <button
-                                                        type="button"
-                                                        onClick={handleOmitOptionalInMemory}
-                                                        className="w-full py-2.5 px-3.5 rounded-xl border-2 border-brand-charcoal/35 bg-white hover:bg-brand-sorbet/30 text-brand-charcoal font-body font-bold text-xs transition-colors cursor-pointer min-h-[42px]"
+                                                    {currentStep.isOptional && (
+                                                        <button
+                                                            type="button"
+                                                            onClick={handleOmitOptionalInMemory}
+                                                            className="flex-1 min-w-[160px] py-2.5 px-3.5 rounded-xl border-2 border-brand-charcoal/35 bg-white hover:bg-brand-sorbet/30 text-brand-charcoal font-body font-bold text-xs transition-colors cursor-pointer min-h-[44px]"
+                                                        >
+                                                            {isEn ? 'Skip optional ingredient' : 'Omitir ingrediente opcional'}
+                                                        </button>
+                                                    )}
+                                                </div>
+                                            )}
+
+                                            {/* Feedback Region (Hint / Error / Success) */}
+                                            <div ref={feedbackBoxRef} className="space-y-2">
+                                                {memHintShown && (
+                                                    <div className="bg-brand-butter/60 border-2 border-brand-charcoal rounded-xl p-2.5 text-xs font-body text-brand-charcoal flex items-start gap-2">
+                                                        <Lightbulb size={16} className="shrink-0 mt-0.5 text-brand-burgundy" />
+                                                        <span className="font-bold break-words">
+                                                            {isEn ? 'Hint: ' : 'Dica: '}
+                                                            {formatStepInstruction(currentStep, lang)}
+                                                        </span>
+                                                    </div>
+                                                )}
+
+                                                {memError && !memStepValidated && (
+                                                    <div
+                                                        role="alert"
+                                                        className="bg-brand-tomato/12 border-2 border-brand-tomato rounded-xl p-2.5 text-xs font-body text-brand-charcoal flex items-start gap-2"
                                                     >
-                                                        {isEn ? 'Skip optional ingredient' : 'Omitir ingrediente opcional'}
-                                                    </button>
+                                                        <AlertCircle size={16} className="shrink-0 mt-0.5 text-brand-tomato" />
+                                                        <span className="font-bold break-words">{memError}</span>
+                                                    </div>
+                                                )}
+
+                                                {memStepValidated && (
+                                                    <div
+                                                        role="status"
+                                                        className="bg-brand-olives/20 border-2 border-brand-charcoal rounded-xl p-2.5 text-xs font-body font-bold text-brand-charcoal flex items-center gap-2"
+                                                    >
+                                                        <CheckCircle2 size={16} className="shrink-0 text-brand-charcoal" />
+                                                        <span>
+                                                            {memOmittedOptional
+                                                                ? isEn
+                                                                    ? 'Optional ingredient omitted.'
+                                                                    : 'Ingrediente opcional omitido.'
+                                                                : currentStep.phase === 'sesame' && currentStep.rawItem === 'Não'
+                                                                ? isEn
+                                                                    ? 'Correct! This recipe does not include sesame.'
+                                                                    : 'Correto! Esta receita não leva sésamo.'
+                                                                : selectedRecipe.category === 'SMOOTHIE'
+                                                                ? isEn
+                                                                    ? 'Correct! Step confirmed.'
+                                                                    : 'Correto! Passo confirmado.'
+                                                                : isEn
+                                                                ? 'Correct! Added to the bowl.'
+                                                                : 'Correto! Adicionado à bowl.'}
+                                                        </span>
+                                                    </div>
                                                 )}
                                             </div>
-                                        ) : (
-                                            <div className="space-y-2.5 pt-1">
-                                                <div className="bg-brand-olives/20 border-2 border-brand-charcoal rounded-xl p-2.5 text-xs font-body font-bold text-brand-charcoal flex items-center gap-2">
-                                                    <CheckCircle2 size={16} className="shrink-0 text-brand-charcoal" />
-                                                    <span>
-                                                        {memOmittedOptional
-                                                            ? isEn
-                                                                ? 'Optional ingredient omitted.'
-                                                                : 'Ingrediente opcional omitido.'
-                                                            : currentStep.phase === 'sesame' && currentStep.rawItem === 'Não'
-                                                            ? isEn
-                                                                ? 'Correct! This recipe does not include sesame.'
-                                                                : 'Correto! Esta receita não leva sésamo.'
-                                                            : selectedRecipe.category === 'SMOOTHIE'
-                                                            ? isEn
-                                                                ? 'Correct! Step confirmed.'
-                                                                : 'Correto! Passo confirmado.'
-                                                            : isEn
-                                                            ? 'Correct! Added to the bowl.'
-                                                            : 'Correto! Adicionado à bowl.'}
-                                                    </span>
-                                                </div>
+                                        </div>
+                                    )}
 
-                                                <button
-                                                    type="button"
-                                                    onClick={handleAdvanceMemory}
-                                                    disabled={bowlAnimating}
-                                                    className="w-full py-3.5 px-4 rounded-2xl border-2 border-brand-charcoal bg-brand-olives hover:bg-brand-olives/90 text-brand-charcoal font-functional text-base uppercase tracking-wider shadow-[4px_4px_0px_#080D09] active:translate-y-0.5 transition-all cursor-pointer flex items-center justify-center gap-2 min-h-[48px] disabled:opacity-60 disabled:cursor-wait"
-                                                >
-                                                    <span>
-                                                        {currentStepIndex < activeSteps.length - 1
-                                                            ? isEn
-                                                                ? 'Next step'
-                                                                : 'Avançar passo'
-                                                            : isEn
-                                                            ? 'Finish practice'
-                                                            : 'Ver resumo'}
-                                                    </span>
-                                                    <IconArrowRight size={18} />
-                                                </button>
-                                            </div>
-                                        )}
-                                    </div>
-                                )}
-
-                                {/* Collapsed "Ver o que já coloquei" Section */}
-                                {renderAddedDrawer()}
+                                    {/* Collapsed "Ver o que já coloquei" Section */}
+                                    {renderAddedDrawer()}
+                                </div>
                             </div>
                         </div>
+
+                        {/* REGION C: PERSISTENT ACTION FOOTER (shrink-0, always visible, safe-footer inset) */}
+                        <footer
+                            className="shrink-0 border-t-2 border-brand-charcoal bg-brand-linen/95 backdrop-blur-sm px-3 pt-2.5 sm:px-5 sm:pt-3.5 safe-footer shadow-[0_-4px_10px_rgba(8,13,9,0.06)]"
+                            id="university-action-footer"
+                        >
+                            {mode === 'GUIDED' ? (
+                                <button
+                                    type="button"
+                                    disabled={bowlAnimating || pendingFinish}
+                                    aria-busy={bowlAnimating || pendingFinish}
+                                    onClick={() =>
+                                        !bowlAnimating && !pendingFinish && advanceGuidedStep(false, () => {
+                                            setPendingFinish(true);
+                                        })
+                                    }
+                                    className="w-full py-3 sm:py-3.5 px-4 rounded-2xl border-2 border-brand-charcoal bg-brand-butter hover:bg-brand-butter/90 text-brand-charcoal font-functional text-base sm:text-lg uppercase tracking-wider shadow-[3px_3px_0px_#080D09] active:translate-y-0.5 transition-all cursor-pointer flex items-center justify-center gap-2 min-h-[48px] disabled:opacity-60 disabled:cursor-wait"
+                                >
+                                    <span>
+                                        {bowlAnimating || pendingFinish
+                                            ? isEn
+                                                ? 'Adding…'
+                                                : 'A adicionar…'
+                                            : getGuidedButtonLabel()}
+                                    </span>
+                                    <IconArrowRight size={18} />
+                                </button>
+                            ) : memStepValidated ? (
+                                /* States 5 & 6: Validated -> Next step / Finish recipe */
+                                <button
+                                    type="button"
+                                    onClick={handleAdvanceMemory}
+                                    disabled={bowlAnimating || pendingFinish}
+                                    aria-busy={bowlAnimating || pendingFinish}
+                                    className="w-full py-3 sm:py-3.5 px-4 rounded-2xl border-2 border-brand-charcoal bg-brand-olives hover:bg-brand-olives/90 text-brand-charcoal font-functional text-base uppercase tracking-wider shadow-[3px_3px_0px_#080D09] active:translate-y-0.5 transition-all cursor-pointer flex items-center justify-center gap-2 min-h-[48px] disabled:opacity-60 disabled:cursor-wait"
+                                >
+                                    <span>
+                                        {!isLastActiveStep
+                                            ? isEn
+                                                ? 'Next step'
+                                                : 'Próximo passo'
+                                            : isEn
+                                            ? 'Finish recipe'
+                                            : 'Finalizar receita'}
+                                    </span>
+                                    <IconArrowRight size={18} />
+                                </button>
+                            ) : memError ? (
+                                /* State 4: Incorrect validation -> Try again */
+                                <button
+                                    type="button"
+                                    onClick={handleRetryMemoryStep}
+                                    className="w-full py-3 sm:py-3.5 px-4 rounded-2xl border-2 border-brand-charcoal bg-brand-tomato hover:bg-brand-tomato/90 text-white font-functional text-base uppercase tracking-wider shadow-[3px_3px_0px_#080D09] active:translate-y-0.5 transition-all cursor-pointer flex items-center justify-center gap-2 min-h-[48px]"
+                                >
+                                    <IconRotate size={16} />
+                                    <span>{isEn ? 'Try again' : 'Tentar novamente'}</span>
+                                </button>
+                            ) : (
+                                /* States 1, 2 & 3: Unfilled (disabled), Partially filled (disabled), Filled (enabled) -> Validate step */
+                                <button
+                                    type="button"
+                                    disabled={!isMemoryAnswerFilled}
+                                    onClick={handleValidateMemoryStep}
+                                    className={`w-full py-3 sm:py-3.5 px-4 rounded-2xl border-2 font-functional text-base uppercase tracking-wider transition-all min-h-[48px] flex items-center justify-center gap-2 ${
+                                        isMemoryAnswerFilled
+                                            ? 'bg-brand-butter hover:bg-brand-butter/90 border-brand-charcoal text-brand-charcoal shadow-[3px_3px_0px_#080D09] active:translate-y-0.5 cursor-pointer'
+                                            : 'bg-gray-200 border-gray-400 text-gray-500 cursor-not-allowed opacity-75'
+                                    }`}
+                                >
+                                    <span>{isEn ? 'Validate step' : 'Validar passo'}</span>
+                                </button>
+                            )}
+                        </footer>
                     </div>
                 )}
 
@@ -1149,13 +1234,13 @@ export function UniversityMode({
             {/* EXIT CONFIRMATION MODAL */}
             {showExitConfirm && (
                 <div
-                    className="fixed inset-0 z-[100] flex items-center justify-center bg-brand-charcoal/40 backdrop-blur-sm p-4"
+                    className="fixed inset-0 z-[100] flex items-center justify-center bg-brand-charcoal/40 backdrop-blur-sm p-3 sm:p-4 overflow-y-auto custom-scroll"
                     role="dialog"
                     aria-modal="true"
                 >
                     <div
                         ref={exitModalRef}
-                        className="bg-white p-6 rounded-[24px] shadow-[6px_6px_0px_#080D09] border-3 border-brand-charcoal max-w-sm w-full text-center"
+                        className="bg-white p-5 sm:p-6 rounded-[24px] shadow-[6px_6px_0px_#080D09] border-3 border-brand-charcoal max-w-sm w-full max-h-[calc(100dvh-2rem)] overflow-y-auto custom-scroll my-auto text-center"
                     >
                         <h3 className="text-lg font-display font-black text-brand-charcoal mb-2">
                             {t('university_exit_confirm_title')}
@@ -1168,14 +1253,14 @@ export function UniversityMode({
                             <button
                                 type="button"
                                 onClick={() => setShowExitConfirm(false)}
-                                className="w-full py-3 rounded-xl border-2 border-brand-charcoal bg-brand-butter hover:bg-brand-butter/90 text-brand-charcoal font-functional text-sm uppercase tracking-wider shadow-[3px_3px_0px_#080D09] cursor-pointer"
+                                className="w-full min-h-[44px] py-3 rounded-xl border-2 border-brand-charcoal bg-brand-butter hover:bg-brand-butter/90 text-brand-charcoal font-functional text-sm uppercase tracking-wider shadow-[3px_3px_0px_#080D09] cursor-pointer"
                             >
                                 {t('university_continue_training')}
                             </button>
                             <button
                                 type="button"
                                 onClick={handleExit}
-                                className="w-full py-2.5 rounded-xl border-2 border-brand-charcoal bg-brand-linen hover:bg-brand-linen/80 text-brand-charcoal font-body font-bold text-xs uppercase cursor-pointer"
+                                className="w-full min-h-[44px] py-2.5 rounded-xl border-2 border-brand-charcoal bg-brand-linen hover:bg-brand-linen/80 text-brand-charcoal font-body font-bold text-xs uppercase cursor-pointer"
                             >
                                 {t('university_leave_recipe')}
                             </button>

@@ -467,7 +467,7 @@ function App() {
 
     if (gameState.startsWith("RUSH_")) {
         return (
-            <div className="safe-screen fixed inset-0 w-full h-[100dvh] font-sans text-brand-charcoal flex flex-col overflow-hidden bg-brand-linen">
+            <div className="safe-screen fixed inset-0 w-full app-viewport font-sans text-brand-charcoal flex flex-col overflow-hidden bg-brand-linen">
                 <RushMode
                     gameState={gameState}
                     setGameState={setGameState}
@@ -530,13 +530,37 @@ function App() {
         );
     };
 
+    const handleSelectCategory = (category: "HOUSE" | "GREEN" | "SMOOTHIE") => {
+        setMenuCategory(category);
+        if (gameState !== "HOME") {
+            setSelectedRecipe(null);
+            setGameState("HOME");
+        }
+    };
+
+    const getCategoryTitle = (category: string | null): string => {
+        if (category === "HOUSE") return t('menu_house');
+        if (category === "GREEN") return t('menu_green');
+        if (category === "SMOOTHIE") return t('menu_smoothie');
+        return "MENU";
+    };
+
+    const renderCategoryIcon = (category: string | null, size = 20) => {
+        if (category === "HOUSE") return <Fish size={size} />;
+        if (category === "GREEN") return <Leaf size={size} />;
+        if (category === "SMOOTHIE") return <CupSoda size={size} />;
+        return <BookOpen size={size} />;
+    };
+
+    const activeCategoryRecipes = menuCategory ? RECIPES.filter(r => r.category === menuCategory) : [];
+
     return (
-        <div className="safe-screen fixed inset-0 w-full h-[100dvh] font-sans text-brand-charcoal flex flex-col md:flex-row overflow-hidden bg-brand-linen">
+        <div className="safe-screen fixed inset-0 w-full app-viewport font-sans text-brand-charcoal flex flex-col md:flex-row overflow-hidden bg-brand-linen">
             <FoodRain trigger={easterEggTrigger} quantity={1} />
             {showPopup && <PopupModal message={showPopup.msg} onConfirm={showPopup.callback} t={t} />}
 
             {/* Mobile Navigation Header */}
-            <div className="md:hidden flex items-center justify-between px-4 py-2.5 border-b-2 border-brand-charcoal bg-brand-mochi z-40 shrink-0">
+            <div className="md:hidden flex items-center justify-between px-4 py-2 border-b-2 border-brand-charcoal bg-brand-mochi z-40 shrink-0 min-h-[56px]">
                 <div className="flex items-center gap-2 cursor-pointer" onClick={resetToHome}>
                     <AppLogo variant="mobile" />
                 </div>
@@ -545,9 +569,10 @@ function App() {
                     <button 
                         onClick={() => setMobileMenuOpen(prev => !prev)}
                         aria-label="Toggle Navigation Menu"
-                        className="px-3.5 py-1.5 rounded-full border-2 border-brand-charcoal bg-brand-butter text-brand-charcoal font-functional text-sm uppercase tracking-wider flex items-center gap-1.5 shadow-[2px_2px_0px_#080D09] active:translate-y-0.5 transition-all cursor-pointer"
+                        aria-expanded={mobileMenuOpen}
+                        className="min-h-[44px] px-3.5 py-2 rounded-full border-2 border-brand-charcoal bg-brand-butter text-brand-charcoal font-functional text-sm uppercase tracking-wider flex items-center gap-1.5 shadow-[2px_2px_0px_#080D09] active:translate-y-0.5 transition-all cursor-pointer"
                     >
-                        {mobileMenuOpen ? <X size={14} /> : <Menu size={14} />}
+                        {mobileMenuOpen ? <X size={15} /> : <Menu size={15} />}
                         <span>Menu</span>
                     </button>
                 </div>
@@ -555,16 +580,16 @@ function App() {
 
             {/* Mobile Dropdown Menu Overlay */}
             {mobileMenuOpen && (
-                <div className="safe-bottom md:hidden absolute top-[52px] inset-x-0 bottom-0 bg-brand-mochi/98 backdrop-blur-md z-30 flex flex-col p-4 overflow-y-auto custom-scroll gap-4 animate-fade-in border-b-2 border-brand-charcoal">
+                <div className="md:hidden absolute top-[56px] inset-x-0 bottom-0 bg-brand-mochi/98 backdrop-blur-md z-30 flex flex-col p-4 pb-6 overflow-y-auto custom-scroll gap-4 animate-fade-in border-b-2 border-brand-charcoal">
                     <div className="flex flex-col gap-1">
                         <span className="font-functional font-normal text-xs tracking-wider text-brand-burgundy uppercase px-3 mb-1">
                             {t('nav_section_training')}
                         </span>
-                        {renderNavItem(t('btn_create_bowl'), <Sparkles size={16} />, gameState === "CUSTOM_BOWL", () => setGameState("CUSTOM_BOWL"))}
+                        {renderNavItem(t('btn_create_bowl'), <Sparkles size={16} />, gameState === "CUSTOM_BOWL", () => { setMenuCategory(null); setGameState("CUSTOM_BOWL"); })}
                         {renderNavItem(t('menu_university'), <BookOpen size={16} />, gameState.startsWith("UNIVERSITY_"), startUniversityMode)}
-                        {renderNavItem(t('menu_house'), <Fish size={16} />, menuCategory === "HOUSE", () => setMenuCategory("HOUSE"))}
-                        {renderNavItem(t('menu_green'), <Leaf size={16} />, menuCategory === "GREEN", () => setMenuCategory("GREEN"))}
-                        {renderNavItem(t('menu_smoothie'), <CupSoda size={16} />, menuCategory === "SMOOTHIE", () => setMenuCategory("SMOOTHIE"))}
+                        {renderNavItem(t('menu_house'), <Fish size={16} />, menuCategory === "HOUSE", () => handleSelectCategory("HOUSE"))}
+                        {renderNavItem(t('menu_green'), <Leaf size={16} />, menuCategory === "GREEN", () => handleSelectCategory("GREEN"))}
+                        {renderNavItem(t('menu_smoothie'), <CupSoda size={16} />, menuCategory === "SMOOTHIE", () => handleSelectCategory("SMOOTHIE"))}
                     </div>
 
                     <div className="flex flex-col gap-1">
@@ -696,7 +721,7 @@ function App() {
             </div>
 
             {/* Main Content Area */}
-            <div className={`flex-1 relative z-10 flex flex-col items-center justify-center overflow-hidden bg-brand-linen h-full w-full`}>
+            <div className={`flex-1 min-h-0 relative z-10 flex flex-col items-center justify-center overflow-hidden bg-brand-linen h-full w-full`}>
                 
                 {gameState.startsWith("QUIZ") && (
                     <QuizMode
@@ -727,8 +752,84 @@ function App() {
                 )}
 
                 {gameState === "HOME" && ( 
-                    <div className="safe-bottom w-full h-full overflow-y-auto custom-scroll px-4 py-6 sm:px-6 md:py-8 lg:py-10">
-                        <div className="max-w-6xl mx-auto flex flex-col gap-8 md:gap-10 animate-fade-in">
+                    <div className="w-full h-full overflow-y-auto overflow-x-hidden custom-scroll px-4 py-5 pb-8 sm:px-6 md:py-8 lg:py-10">
+                        {/* Mobile Category Recipe Picker (shown immediately when selecting Poke Bowls / Salad Bowls / Smoothies on mobile) */}
+                        {menuCategory !== null && (
+                            <div className="md:hidden max-w-xl mx-auto flex flex-col gap-4 animate-fade-in pb-6" id="mobile-category-picker">
+                                <div className="flex items-center justify-between gap-2">
+                                    <button
+                                        type="button"
+                                        onClick={() => setMenuCategory(null)}
+                                        className="min-h-[44px] inline-flex items-center gap-2 px-4 py-2 rounded-full border-2 border-brand-charcoal bg-brand-butter hover:bg-brand-butter/90 text-brand-charcoal font-functional text-sm uppercase tracking-wider shadow-[2px_2px_0px_#080D09] active:translate-y-0.5 transition-all cursor-pointer"
+                                    >
+                                        <ChevronLeft size={16} />
+                                        <span>{t('btn_back')}</span>
+                                    </button>
+                                    <span className="font-functional text-xs uppercase tracking-wider text-brand-burgundy/80">
+                                        {activeCategoryRecipes.length} {activeCategoryRecipes.length === 1 ? (language === 'pt' ? 'receita' : 'recipe') : (language === 'pt' ? 'receitas' : 'recipes')}
+                                    </span>
+                                </div>
+
+                                <div className="bg-brand-sorbet border-3 border-brand-charcoal rounded-2xl p-4 shadow-[4px_4px_0px_#080D09] flex items-start gap-3">
+                                    <div className="w-11 h-11 rounded-xl bg-brand-butter border-2 border-brand-charcoal flex items-center justify-center text-brand-charcoal shrink-0 shadow-[2px_2px_0px_#080D09]">
+                                        {renderCategoryIcon(menuCategory, 22)}
+                                    </div>
+                                    <div className="min-w-0">
+                                        <h2 className="font-display font-black text-xl text-brand-charcoal leading-tight">
+                                            {getCategoryTitle(menuCategory)}
+                                        </h2>
+                                        <p className="font-body font-bold text-xs text-brand-burgundy/85 mt-1 leading-snug">
+                                            {t('mobile_cat_instruction')}
+                                        </p>
+                                    </div>
+                                </div>
+
+                                {activeCategoryRecipes.length > 0 ? (
+                                    <div className="flex flex-col gap-2.5">
+                                        {activeCategoryRecipes.map(recipe => {
+                                            const hasRegularAndLarge = Boolean(recipe.variants?.Regular && recipe.variants?.Large);
+                                            return (
+                                                <button
+                                                    key={recipe.id}
+                                                    type="button"
+                                                    onClick={() => startGame(recipe)}
+                                                    className="w-full min-h-[56px] text-left bg-white hover:bg-brand-butter/35 active:translate-y-0.5 border-2 border-brand-charcoal rounded-2xl px-4 py-3 shadow-[3px_3px_0px_#080D09] transition-all flex items-center justify-between gap-3 cursor-pointer"
+                                                >
+                                                    <div className="min-w-0">
+                                                        <span className="block font-display font-black text-base text-brand-charcoal leading-snug break-words">
+                                                            {recipe.name}
+                                                        </span>
+                                                        <span className="block font-body font-bold text-xs text-brand-burgundy/75 mt-0.5">
+                                                            {hasRegularAndLarge ? t('mobile_cat_sizes_both') : t('mobile_cat_size_single')}
+                                                        </span>
+                                                    </div>
+                                                    <span className="shrink-0 inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-brand-butter border-2 border-brand-charcoal font-functional text-xs uppercase tracking-wider text-brand-charcoal shadow-[2px_2px_0px_#080D09]">
+                                                        <span>{t('mobile_cat_start_recipe')}</span>
+                                                        <ChevronRight size={14} />
+                                                    </span>
+                                                </button>
+                                            );
+                                        })}
+                                    </div>
+                                ) : (
+                                    <div className="bg-white border-2 border-brand-charcoal rounded-2xl p-6 text-center shadow-[3px_3px_0px_#080D09] space-y-3">
+                                        <p className="font-body font-bold text-sm text-brand-burgundy">
+                                            {t('mobile_cat_empty')}
+                                        </p>
+                                        <button
+                                            type="button"
+                                            onClick={() => setMenuCategory(null)}
+                                            className="min-h-[44px] inline-flex items-center gap-2 px-4 py-2 rounded-full border-2 border-brand-charcoal bg-brand-butter text-brand-charcoal font-functional text-sm uppercase tracking-wider shadow-[2px_2px_0px_#080D09] cursor-pointer"
+                                        >
+                                            <ChevronLeft size={16} />
+                                            <span>{t('btn_back')}</span>
+                                        </button>
+                                    </div>
+                                )}
+                            </div>
+                        )}
+
+                        <div className={`${menuCategory !== null ? 'hidden md:flex' : 'flex'} max-w-6xl mx-auto flex-col gap-8 md:gap-10 animate-fade-in`}>
                             
                             {/* Active Session Reconnect Notice */}
                             {localSession && (

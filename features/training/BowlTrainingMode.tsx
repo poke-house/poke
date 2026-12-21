@@ -127,8 +127,8 @@ export function BowlTrainingMode({
 
   if (gameState === "RESULT_SUCCESS") {
     return (
-      <div className="safe-bottom flex flex-col items-center justify-start sm:justify-center p-3 sm:p-4 min-h-full w-full max-w-lg mx-auto animate-fade-in text-center overflow-y-auto custom-scroll">
-        <div className="bg-white border-2 sm:border-4 border-brand-charcoal rounded-modal p-5 sm:p-8 md:p-10 shadow-elevated w-full">
+      <div className="flex flex-col items-center justify-start sm:justify-center p-3 sm:p-4 h-full w-full max-w-lg mx-auto animate-fade-in text-center overflow-y-auto custom-scroll">
+        <div className="bg-white border-2 sm:border-4 border-brand-charcoal rounded-modal p-5 sm:p-8 md:p-10 shadow-elevated w-full my-auto">
           <div className="inline-flex items-center justify-center w-20 h-20 rounded-full bg-brand-olives/20 border-4 border-brand-charcoal text-brand-olives mb-6 shadow-[3px_3px_0px_0px_#080D09]">
             <IconCheck size={40} />
           </div>
@@ -169,8 +169,8 @@ export function BowlTrainingMode({
   if (gameState === "RESULT_FAIL") {
     const missing = getMissingIngredients();
     return (
-      <div className="safe-bottom flex flex-col items-center justify-start sm:justify-center p-3 sm:p-4 min-h-full w-full max-w-xl mx-auto animate-fade-in overflow-y-auto custom-scroll">
-        <div className="bg-white border-4 border-brand-charcoal rounded-modal p-6 md:p-8 shadow-elevated w-full">
+      <div className="flex flex-col items-center justify-start sm:justify-center p-3 sm:p-4 h-full w-full max-w-xl mx-auto animate-fade-in overflow-y-auto custom-scroll">
+        <div className="bg-white border-4 border-brand-charcoal rounded-modal p-5 sm:p-6 md:p-8 shadow-elevated w-full my-auto">
           <div className="text-center mb-6">
             <div className="text-5xl mb-3">😕</div>
             <h2 className="text-2xl md:text-3xl font-display font-black text-brand-charcoal leading-tight">
@@ -268,22 +268,22 @@ export function BowlTrainingMode({
   }
 
   return (
-    <div className="safe-bottom w-full h-full min-h-0 max-w-3xl mx-auto flex flex-col overflow-y-auto px-3 sm:px-4 py-3 custom-scroll md:max-h-[92vh]">
+    <div className="w-full h-full min-h-0 max-w-3xl mx-auto flex flex-col overflow-hidden px-2.5 sm:px-4 py-2 sm:py-3 md:max-h-[92dvh]">
       {/* Shell layout */}
-      <div className="bg-white border-4 border-brand-charcoal rounded-modal shadow-elevated flex flex-col overflow-hidden animate-slide-up">
+      <div className="flex-1 min-h-0 bg-white border-3 sm:border-4 border-brand-charcoal rounded-modal shadow-elevated flex flex-col overflow-hidden animate-slide-up">
         
         {/* Compact Navigation & Title Header */}
-        <div className="p-4 md:p-5 bg-brand-linen border-b-4 border-brand-charcoal flex items-center justify-between">
+        <div className="p-3 sm:p-4 md:p-5 bg-brand-linen border-b-3 sm:border-b-4 border-brand-charcoal flex items-center justify-between shrink-0">
           <button 
             onClick={handleBackClick}
             aria-label={t('btn_back')}
-            className="p-2.5 bg-white border-2 border-brand-charcoal hover:bg-brand-linen text-brand-charcoal rounded-button transition-all shadow-[2px_2px_0px_0px_#080D09] active:translate-y-0.5 flex-shrink-0"
+            className="min-w-[44px] min-h-[44px] flex items-center justify-center bg-white border-2 border-brand-charcoal hover:bg-brand-linen text-brand-charcoal rounded-button transition-all shadow-[2px_2px_0px_0px_#080D09] active:translate-y-0.5 flex-shrink-0 cursor-pointer"
           >
             <IconArrowLeft size={18} />
           </button>
           
-          <div className="text-center flex-1 px-4">
-            <span className="text-2xl md:text-3xl font-display font-black text-brand-charcoal leading-tight block">
+          <div className="text-center flex-1 px-2 sm:px-4 min-w-0">
+            <span className="text-lg sm:text-2xl md:text-3xl font-display font-black text-brand-charcoal leading-tight block truncate">
               {t('training_title')}
             </span>
             <span className="text-xs font-body font-medium text-brand-charcoal/60 hidden sm:block mt-0.5">
@@ -295,23 +295,23 @@ export function BowlTrainingMode({
         </div>
 
         {/* Recipe Identity Card */}
-        <div className="p-4 border-b-4 border-brand-charcoal bg-brand-linen/30 flex flex-col sm:flex-row justify-between sm:items-center gap-3">
-          <div className="flex items-center gap-3">
-            <div className={`p-2 rounded-button border-2 ${getCategoryColorClass()} flex items-center justify-center shadow-sm`}>
+        <div className="p-3 sm:p-4 border-b-2 sm:border-b-4 border-brand-charcoal bg-brand-linen/30 flex flex-row justify-between items-center gap-2 sm:gap-3 shrink-0">
+          <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+            <div className={`p-1.5 sm:p-2 rounded-button border-2 ${getCategoryColorClass()} flex items-center justify-center shadow-sm shrink-0`}>
               {getCategoryIcon()}
             </div>
-            <div>
-              <h1 className="text-xl md:text-2xl font-display font-black text-brand-charcoal leading-none">
+            <div className="min-w-0">
+              <h1 className="text-base sm:text-xl md:text-2xl font-display font-black text-brand-charcoal leading-tight truncate">
                 {selectedRecipe.name}
               </h1>
-              <div className="flex items-center gap-1.5 mt-1">
-                <span className="text-xs font-condensed font-black text-brand-charcoal/50 uppercase tracking-wide">
+              <div className="flex items-center gap-1.5 mt-0.5">
+                <span className="text-[11px] sm:text-xs font-condensed font-black text-brand-charcoal/50 uppercase tracking-wide truncate">
                   {getCategoryName()}
                 </span>
                 {selectedSize && (
                   <>
                     <span className="text-brand-charcoal/30 text-xs">•</span>
-                    <span className="text-xs font-condensed font-black text-brand-burgundy uppercase tracking-wide">
+                    <span className="text-[11px] sm:text-xs font-condensed font-black text-brand-burgundy uppercase tracking-wide shrink-0">
                       {selectedSize}
                     </span>
                   </>
@@ -321,17 +321,17 @@ export function BowlTrainingMode({
           </div>
 
           {/* Timer and Status bar */}
-          <div className="flex items-center gap-3 justify-between sm:justify-end">
+          <div className="flex items-center gap-2 justify-end shrink-0">
             {/* Warning indicator if <= 5s */}
             {timer <= 5 && (
-              <div className={`flex items-center gap-1.5 px-3 py-1.5 bg-brand-tomato/10 border-2 border-brand-tomato text-brand-tomato rounded-button text-xs font-bold ${!isReducedMotion ? 'training-attention-once' : ''}`}>
+              <div className={`hidden sm:flex items-center gap-1.5 px-3 py-1.5 bg-brand-tomato/10 border-2 border-brand-tomato text-brand-tomato rounded-button text-xs font-bold ${!isReducedMotion ? 'training-attention-once' : ''}`}>
                 <IconClock size={14} className="text-brand-tomato" />
                 <span>{t('training_time_running_out')}</span>
               </div>
             )}
 
-            <div className={`flex items-center gap-2 bg-white border-2 border-brand-charcoal px-4 py-2 rounded-button shadow-[2px_2px_0px_0px_#080D09] ${timer <= 5 ? 'border-brand-tomato ring-2 ring-brand-tomato/20' : ''}`}>
-              <span className={`text-xl md:text-2xl font-mono font-bold tracking-tight leading-none ${timer <= 5 ? 'text-brand-tomato' : 'text-brand-charcoal'}`}>
+            <div className={`flex items-center gap-1.5 bg-white border-2 border-brand-charcoal px-3 sm:px-4 py-1.5 sm:py-2 rounded-button shadow-[2px_2px_0px_0px_#080D09] ${timer <= 5 ? 'border-brand-tomato ring-2 ring-brand-tomato/20' : ''}`}>
+              <span className={`text-lg sm:text-xl md:text-2xl font-mono font-bold tracking-tight leading-none ${timer <= 5 ? 'text-brand-tomato' : 'text-brand-charcoal'}`}>
                 00:{timer < 10 ? `0${timer}` : timer}
               </span>
             </div>
@@ -339,14 +339,14 @@ export function BowlTrainingMode({
         </div>
 
         {/* Segmented / Strong Progress Row */}
-        <div className="p-4 bg-brand-linen/10 border-b-2 border-brand-charcoal/10 flex flex-col gap-2">
-          <div className="flex justify-between items-center text-xs font-condensed font-black text-brand-charcoal/70 uppercase">
-            <span>{t(('phase_' + currentPhase?.key) as any)}</span>
-            <span>{t('training_step_of', { current: currentPhaseIndex + 1, total: totalPhases })}</span>
+        <div className="px-3 sm:px-4 py-2 sm:py-3 bg-brand-linen/10 border-b-2 border-brand-charcoal/10 flex flex-col gap-1.5 shrink-0">
+          <div className="flex justify-between items-center text-[11px] sm:text-xs font-condensed font-black text-brand-charcoal/70 uppercase">
+            <span className="truncate">{t(('phase_' + currentPhase?.key) as any)}</span>
+            <span className="shrink-0 ml-2">{t('training_step_of', { current: currentPhaseIndex + 1, total: totalPhases })}</span>
           </div>
           
           {/* Progress Bar Container */}
-          <div className="w-full bg-brand-linen h-3 border-2 border-brand-charcoal rounded-full overflow-hidden shadow-inner relative">
+          <div className="w-full bg-brand-linen h-2.5 sm:h-3 border-2 border-brand-charcoal rounded-full overflow-hidden shadow-inner relative">
             <div 
               style={{ width: `${progressPercentage}%` }}
               className="bg-brand-mochi h-full border-r-2 border-brand-charcoal transition-all duration-300"
@@ -354,26 +354,28 @@ export function BowlTrainingMode({
           </div>
         </div>
 
-        {/* Current Active Phase Card */}
-        {currentPhase && (
-          <div className="p-5 md:p-6 bg-brand-linen/25 border-b-4 border-brand-charcoal text-center sm:text-left flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4">
-            <div>
-              <span className="text-xs font-condensed font-black text-brand-burgundy uppercase tracking-wider block mb-1">
-                {t('training_phase')} {currentPhaseIndex + 1}
-              </span>
-              <h3 className="text-2xl font-display font-black text-brand-charcoal leading-tight">
-                {t(('phase_' + currentPhase.key) as any)}
-              </h3>
-              <p className="text-sm font-body font-medium text-brand-charcoal/70 mt-1">
-                {getInstructionText()}
-              </p>
+        {/* Scrollable Content Region (Phase prompt + Ingredient Selection Area) */}
+        <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden custom-scroll bg-white">
+          {/* Current Active Phase Card */}
+          {currentPhase && (
+            <div className="p-3.5 sm:p-5 bg-brand-linen/25 border-b-2 sm:border-b-4 border-brand-charcoal text-center sm:text-left flex flex-col sm:flex-row sm:justify-between sm:items-center gap-2">
+              <div>
+                <span className="text-[11px] font-condensed font-black text-brand-burgundy uppercase tracking-wider block">
+                  {t('training_phase')} {currentPhaseIndex + 1}
+                </span>
+                <h3 className="text-lg sm:text-2xl font-display font-black text-brand-charcoal leading-tight">
+                  {t(('phase_' + currentPhase.key) as any)}
+                </h3>
+                <p className="text-xs sm:text-sm font-body font-medium text-brand-charcoal/70 mt-0.5">
+                  {getInstructionText()}
+                </p>
+              </div>
             </div>
-          </div>
-        )}
+          )}
 
-        {/* Ingredient Selection Area */}
-        <div className="flex-1 p-4 md:p-6 bg-white min-h-[16rem] overflow-y-auto custom-scroll pb-6">
-          <div className={currentPhase?.key === 'base' ? "base-options" : "grid gap-3 grid-cols-2 sm:grid-cols-3 w-full p-1"}>
+          {/* Ingredient Selection Area */}
+          <div className="p-3 sm:p-5 md:p-6 pb-6">
+            <div className={currentPhase?.key === 'base' ? "base-options" : "grid gap-2.5 sm:gap-3 grid-cols-2 sm:grid-cols-3 w-full p-0.5"}>
             {phaseOptions.map((ing, idx) => {
               const count = currentSelections.filter(i => i === ing).length;
               const isSelected = count > 0;
@@ -404,28 +406,29 @@ export function BowlTrainingMode({
                 </button>
               );
             })}
+            </div>
           </div>
         </div>
 
         {/* Active Feedback Notification Area */}
         {feedback.message && (
-          <div className="px-4 py-3 border-t-2 border-brand-charcoal/10 bg-brand-linen/5 border-b-2">
-            <div className={`p-3 rounded-button border-2 flex items-center gap-2 text-sm font-bold ${feedback.type === 'correct' ? 'bg-brand-olives/10 border-brand-olives text-brand-olives' : 'bg-brand-tomato/10 border-brand-tomato text-brand-tomato'}`}>
+          <div className="px-3 sm:px-4 py-2 sm:py-3 border-t-2 border-brand-charcoal/10 bg-brand-linen/5 shrink-0">
+            <div className={`p-2.5 sm:p-3 rounded-button border-2 flex items-center gap-2 text-xs sm:text-sm font-bold ${feedback.type === 'correct' ? 'bg-brand-olives/10 border-brand-olives text-brand-olives' : 'bg-brand-tomato/10 border-brand-tomato text-brand-tomato'}`}>
               {feedback.type === 'correct' ? <IconCheck size={18} /> : <IconInfo size={18} />}
               <span className="font-body">{feedback.message}</span>
             </div>
           </div>
         )}
 
-        {/* Selected Ingredients & Undo Row (Sticky and accessible) */}
-        <div className="sticky bottom-0 z-20 bg-brand-linen/95 backdrop-blur-sm border-t-4 border-brand-charcoal p-4 flex flex-col sm:flex-row gap-4 items-center justify-between shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.05)]">
-          <div className="w-full sm:flex-1 text-left">
-            <h4 className="text-xs font-condensed font-black text-brand-charcoal/50 uppercase mb-2">
+        {/* Selected Ingredients & Undo Row (Persistent shrink-0 footer) */}
+        <div className="shrink-0 z-20 bg-brand-linen/95 backdrop-blur-sm border-t-3 sm:border-t-4 border-brand-charcoal p-3 sm:p-4 flex flex-col sm:flex-row gap-2.5 sm:gap-4 items-center justify-between shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.05)]">
+          <div className="w-full sm:flex-1 text-left min-w-0">
+            <h4 className="text-[11px] sm:text-xs font-condensed font-black text-brand-charcoal/50 uppercase mb-1">
               {t('training_selected')}
             </h4>
             
             {currentSelections.length > 0 ? (
-              <div className="flex flex-wrap gap-1.5 max-h-24 overflow-y-auto pr-1">
+              <div className="flex flex-wrap gap-1.5 max-h-16 sm:max-h-24 overflow-y-auto custom-scroll pr-1">
                 {currentSelections.map((sel, idx) => (
                   <span 
                     key={idx} 
@@ -436,18 +439,18 @@ export function BowlTrainingMode({
                 ))}
               </div>
             ) : (
-              <p className="text-xs font-mono text-brand-charcoal/50 italic py-1">
+              <p className="text-xs font-mono text-brand-charcoal/50 italic py-0.5">
                 {t('training_none_selected')}
               </p>
             )}
           </div>
 
-          <div className="flex gap-2 w-full sm:w-auto justify-end">
+          <div className="flex gap-2 w-full sm:w-auto justify-end shrink-0">
             <button
               onClick={handleUndo}
               disabled={currentSelections.length === 0}
               aria-label={t('btn_undo')}
-              className="flex items-center justify-center gap-2 px-6 py-3 bg-brand-butter hover:bg-brand-butter/95 rounded-button text-brand-charcoal font-display font-bold border-2 border-brand-charcoal shadow-[2px_2px_0px_0px_#080D09] disabled:opacity-40 disabled:shadow-none disabled:translate-y-0 transition-all active:translate-y-0.5 cursor-pointer text-sm w-full sm:w-auto"
+              className="flex items-center justify-center gap-2 px-5 py-2.5 min-h-[44px] bg-brand-butter hover:bg-brand-butter/95 rounded-button text-brand-charcoal font-display font-bold border-2 border-brand-charcoal shadow-[2px_2px_0px_0px_#080D09] disabled:opacity-40 disabled:shadow-none disabled:translate-y-0 transition-all active:translate-y-0.5 cursor-pointer text-sm w-full sm:w-auto"
             >
               <IconArrowLeft size={16} /> {t('btn_undo')}
             </button>
@@ -458,10 +461,10 @@ export function BowlTrainingMode({
 
       {/* Exit Confirmation Modal */}
       {showExitModal && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-brand-charcoal/40 backdrop-blur-sm animate-fade-in p-4">
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-brand-charcoal/40 backdrop-blur-sm animate-fade-in p-3 sm:p-4 overflow-y-auto custom-scroll">
           <div 
             ref={modalRef}
-            className="bg-white p-6 md:p-8 rounded-modal shadow-elevated border-4 border-brand-charcoal max-w-sm w-full text-center transform scale-100 animate-slide-up"
+            className="bg-white p-5 sm:p-6 md:p-8 rounded-modal shadow-elevated border-4 border-brand-charcoal max-w-sm w-full max-h-[calc(100dvh-2rem)] overflow-y-auto custom-scroll my-auto text-center transform scale-100 animate-slide-up"
           >
             <h3 className="text-xl font-display font-black text-brand-charcoal mb-2">
               {t('training_exit_confirm_title')}
@@ -475,13 +478,13 @@ export function BowlTrainingMode({
                   setShowExitModal(false);
                   resetToHome();
                 }} 
-                className="w-full bg-brand-tomato hover:bg-brand-tomato/95 text-white py-3 rounded-button font-display font-bold text-sm border-2 border-brand-charcoal shadow-sm cursor-pointer"
+                className="w-full min-h-[44px] bg-brand-tomato hover:bg-brand-tomato/95 text-white py-3 rounded-button font-display font-bold text-sm border-2 border-brand-charcoal shadow-sm cursor-pointer"
               >
                 {t('training_leave_session')}
               </button>
               <button 
                 onClick={() => setShowExitModal(false)} 
-                className="w-full bg-brand-linen hover:bg-brand-linen/80 text-brand-charcoal py-3 rounded-button font-body font-bold text-xs uppercase border-2 border-brand-charcoal cursor-pointer"
+                className="w-full min-h-[44px] bg-brand-linen hover:bg-brand-linen/80 text-brand-charcoal py-3 rounded-button font-body font-bold text-xs uppercase border-2 border-brand-charcoal cursor-pointer"
               >
                 {t('training_continue_training')}
               </button>

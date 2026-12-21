@@ -88,7 +88,7 @@ export const QuickThinkArenaGame: React.FC<QuickThinkArenaGameProps> = ({
 
   if (loading) {
     return (
-      <div className="bg-brand-linen safe-screen min-h-[100dvh] w-full flex items-center justify-center font-sans">
+      <div className="bg-brand-linen safe-screen app-viewport w-full overflow-y-auto overflow-x-hidden custom-scroll flex items-center justify-center font-sans">
         <div className="text-center space-y-4">
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-brand-tomato mx-auto"></div>
           <p className="text-brand-charcoal font-semibold">
@@ -100,7 +100,7 @@ export const QuickThinkArenaGame: React.FC<QuickThinkArenaGameProps> = ({
   }
 
   return (
-    <div className="bg-brand-linen min-h-[100dvh] w-full flex flex-col font-sans">
+    <div className="bg-brand-linen safe-screen app-viewport w-full overflow-y-auto overflow-x-hidden custom-scroll flex flex-col font-sans">
       
       {/* 1. HUD / Navigation Header */}
       <div className="bg-white border-b-4 border-brand-charcoal py-4 px-4 md:px-8 sticky top-0 z-40 shadow-soft">
