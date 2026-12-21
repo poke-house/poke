@@ -388,21 +388,13 @@ html, body, #root {
   flex-direction: column;
 }
 
-@media (min-width: 900px) {
-  .home-hero {
-    display: grid;
-    grid-template-columns: minmax(0, 1.15fr) minmax(320px, 0.85fr);
-    min-height: clamp(420px, 48vw, 590px);
-  }
-}
-
 .home-hero__copy {
   position: relative;
   z-index: 10;
   display: flex;
   flex-direction: column;
   justify-content: center;
-  padding: clamp(1.75rem, 4vw, 3.5rem);
+  padding: 1.5rem 1.25rem 0.75rem;
 }
 
 .home-hero__actions {
@@ -410,7 +402,7 @@ html, body, #root {
   flex-wrap: wrap;
   align-items: center;
   gap: 0.75rem;
-  margin-top: 1.75rem;
+  margin-top: 1.5rem;
 }
 
 .home-hero__visual {
@@ -418,20 +410,119 @@ html, body, #root {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: clamp(1.25rem, 3vw, 2.5rem);
+  padding: 0.25rem 0.625rem 1rem;
   overflow: visible;
 }
 
+/* Base (< 390px): 70%–80% of internal banner width, height-aware for compact phones */
 .home-hero__bowl {
-  width: min(100%, 520px);
+  position: relative;
+  z-index: 1;
+  width: min(80%, 275px);
+  max-width: min(80%, calc(34dvh * (654 / 540)));
+  aspect-ratio: 654 / 540;
   height: auto;
-  max-height: 440px;
+  max-height: none;
+  margin-inline: auto;
   object-fit: contain;
-  filter: drop-shadow(0 24px 26px rgb(86 22 33 / 0.18));
-  transition: transform 0.3s cubic-bezier(0.33, 1, 0.68, 1);
+  background: transparent;
 }
-.home-hero:hover .home-hero__bowl {
-  transform: scale(1.02) rotate(1deg);
+
+/* Standard & large mobile (390px – 599px): 75%–85% of internal banner width */
+@media (min-width: 390px) {
+  .home-hero__copy {
+    padding: clamp(1.75rem, 4vw, 2.25rem) clamp(1.5rem, 4vw, 2.25rem) 0.85rem;
+  }
+
+  .home-hero__actions {
+    margin-top: 1.75rem;
+  }
+
+  .home-hero__visual {
+    padding: 0.35rem 0.75rem 1.25rem;
+  }
+
+  .home-hero__bowl {
+    width: min(84%, 340px);
+    max-width: min(84%, calc(36dvh * (654 / 540)));
+  }
+}
+
+/* Tablet portrait & small landscape (600px – 899px): proportional max-width, centered */
+@media (min-width: 600px) {
+  .home-hero__copy {
+    padding: clamp(2rem, 3.8vw, 2.75rem) clamp(1.75rem, 3.8vw, 2.75rem) 1rem;
+  }
+
+  .home-hero__visual {
+    padding: 0.5rem 1rem 1.5rem;
+  }
+
+  .home-hero__bowl {
+    width: min(80%, 400px);
+    max-width: min(80%, calc(40dvh * (654 / 540)));
+  }
+}
+
+/* Short landscape phones: prevent hero from becoming overly tall */
+@media (max-height: 500px) and (max-width: 899px) {
+  .home-hero__copy {
+    padding: 1.25rem 1.5rem 0.5rem;
+  }
+
+  .home-hero__visual {
+    padding: 0.25rem 0.75rem 0.85rem;
+  }
+
+  .home-hero__bowl {
+    width: min(62%, 300px);
+    max-width: min(62%, calc(52dvh * (654 / 540)));
+  }
+}
+
+/* Medium desktop / tablet landscape (900px – 1199px): ~52% text / ~48% mascot */
+@media (min-width: 900px) {
+  .home-hero {
+    display: grid;
+    grid-template-columns: minmax(0, 1.08fr) minmax(300px, 1fr);
+    align-items: center;
+    min-height: clamp(420px, 44vw, 560px);
+  }
+
+  .home-hero__copy {
+    padding: clamp(2rem, 3.5vw, 3.25rem) clamp(1rem, 1.8vw, 1.5rem) clamp(2rem, 3.5vw, 3.25rem) clamp(2rem, 3.5vw, 3.25rem);
+  }
+
+  .home-hero__visual {
+    padding: 0.5rem 0.75rem 0.5rem 0.25rem;
+    height: 100%;
+  }
+
+  .home-hero__bowl {
+    width: min(92%, 540px);
+    max-width: min(92%, calc(66dvh * (654 / 540)));
+  }
+}
+
+/* Large desktop (>= 1200px): 90%–95% of visual column, up to 680px max (~35% larger) */
+@media (min-width: 1200px) {
+  .home-hero {
+    grid-template-columns: minmax(0, 1.08fr) minmax(380px, 1fr);
+    min-height: clamp(460px, 44vw, 570px);
+  }
+
+  .home-hero__copy {
+    padding: clamp(2.5rem, 3.6vw, 3.5rem) clamp(1rem, 1.8vw, 1.5rem) clamp(2.5rem, 3.6vw, 3.5rem) clamp(2.5rem, 3.6vw, 3.5rem);
+  }
+
+  .home-hero__visual {
+    padding: 0.5rem 0.65rem 0.5rem 0.15rem;
+  }
+
+  .home-hero__bowl {
+    width: min(96%, 680px);
+    max-width: min(96%, calc(70dvh * (654 / 540)));
+  }
 }
 
 /* Mode Grid */

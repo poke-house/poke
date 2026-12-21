@@ -408,7 +408,8 @@ export const TRANSLATIONS = {
         mobile_cat_empty: "Não existem receitas disponíveis nesta categoria.",
         mobile_cat_start_recipe: "Treinar",
         mobile_cat_sizes_both: "Regular • Large",
-        mobile_cat_size_single: "Tamanho único"
+        mobile_cat_size_single: "Tamanho único",
+        mascot_interact: "Fazer carinho na bowl"
     },
     en: {
         // Home & Sidebar
@@ -817,7 +818,8 @@ export const TRANSLATIONS = {
         mobile_cat_empty: "No recipes available in this category.",
         mobile_cat_start_recipe: "Train",
         mobile_cat_sizes_both: "Regular • Large",
-        mobile_cat_size_single: "Single size"
+        mobile_cat_size_single: "Single size",
+        mascot_interact: "Pet the bowl"
     }
 };
 

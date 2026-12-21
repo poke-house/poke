@@ -1,5 +1,5 @@
 const MENU_AUDIO_SRC = "/audio/poke_parole_menu.wav";
-const CHALLENGE_AUDIO_SRC = "/audio/poke_parole_desafio.wav";
+const CHALLENGE_AUDIO_SRC = "/audio/poke_parole_desafio.mp3";
 const VICTORY_AUDIO_SRC = "/audio/poke_parole_vitoria.wav";
 const SOUND_STORAGE_KEY = "poke_house_sound_enabled";
 
@@ -7,6 +7,7 @@ const MENU_VOLUME = 0.5;
 const CHALLENGE_VOLUME = 0.5;
 const VICTORY_VOLUME = 0.85;
 const VICTORY_MIN_INTERVAL_MS = 400;
+const MENU_FADE_OUT_MS = 800;
 
 export type BackgroundTrack = "none" | "menu" | "challenge";
 
@@ -19,6 +20,8 @@ let desiredTrack: BackgroundTrack = "none";
 let hasUserInteracted = false;
 let interactionListenersAttached = false;
 let trackPlayRequestId = 0;
+let menuFadeRafId: number | null = null;
+let menuFadeToken = 0;
 
 let lastVictoryKey: string | null = null;
 let lastVictoryTimestamp = 0;
@@ -123,6 +126,23 @@ const pauseAudioElement = (audio: HTMLAudioElement | null, resetTime: boolean) =
   }
 };
 
+const restoreMenuVolume = () => {
+  if (!menuAudio) return;
+  try {
+    menuAudio.volume = MENU_VOLUME;
+  } catch {
+    // Ignore read-only volume errors on devices without software volume control
+  }
+};
+
+const cancelMenuFadeOut = () => {
+  menuFadeToken += 1;
+  if (menuFadeRafId !== null && typeof cancelAnimationFrame === "function") {
+    cancelAnimationFrame(menuFadeRafId);
+  }
+  menuFadeRafId = null;
+};
+
 const removeFirstInteractionListeners = () => {
   if (typeof window === "undefined" || !interactionListenersAttached) return;
   interactionListenersAttached = false;
@@ -135,6 +155,8 @@ const removeFirstInteractionListeners = () => {
 const startDesiredBackgroundTrack = (options?: { restart?: boolean }) => {
   if (desiredTrack === "none" || !soundEnabled || !hasUserInteracted) return;
 
+  cancelMenuFadeOut();
+
   const targetTrack = desiredTrack;
   const audio = targetTrack === "menu" ? getMenuAudio() : getChallengeAudio();
   if (!audio) return;
@@ -144,11 +166,16 @@ const startDesiredBackgroundTrack = (options?: { restart?: boolean }) => {
     pauseAudioElement(challengeAudio, true);
   } else {
     pauseAudioElement(menuAudio, false);
+    restoreMenuVolume();
   }
   pauseAudioElement(victoryAudio, true);
 
   audio.loop = true;
-  audio.volume = targetTrack === "menu" ? MENU_VOLUME : CHALLENGE_VOLUME;
+  try {
+    audio.volume = targetTrack === "menu" ? MENU_VOLUME : CHALLENGE_VOLUME;
+  } catch {
+    // Ignore read-only volume errors on devices without software volume control
+  }
   audio.muted = false;
 
   if (options?.restart) {
@@ -220,19 +247,44 @@ const attachFirstInteractionListeners = () => {
   window.addEventListener("keydown", handleFirstInteraction, { capture: true, passive: true });
 };
 
+export function getMenuDanceClock() {
+  const a = menuAudio;
+  return {
+    active:
+      !!a &&
+      soundEnabled &&
+      desiredTrack === "menu" &&
+      !a.paused &&
+      !a.muted &&
+      a.volume > 0 &&
+      a.readyState >= 2 &&
+      !a.ended,
+    currentTime: a?.currentTime ?? 0,
+    trackDuration:
+      a && Number.isFinite(a.duration) && a.duration > 0 ? a.duration : 23.41465,
+  };
+}
+
 export const setMenuMusicActive = (active: boolean): void => {
+  cancelMenuFadeOut();
+
   if (!active) {
     if (desiredTrack === "menu") {
       desiredTrack = "none";
       trackPlayRequestId += 1;
     }
     pauseAudioElement(menuAudio, false);
+    restoreMenuVolume();
+    if (menuAudio && !soundEnabled) {
+      menuAudio.muted = true;
+    }
     return;
   }
 
   desiredTrack = "menu";
   pauseAudioElement(challengeAudio, true);
   pauseAudioElement(victoryAudio, true);
+  restoreMenuVolume();
 
   if (!hasUserInteracted) {
     attachFirstInteractionListeners();
@@ -257,9 +309,15 @@ export const setChallengeMusicActive = (
     return;
   }
 
+  cancelMenuFadeOut();
+
   const shouldRestart = Boolean(options?.restart);
   desiredTrack = "challenge";
   pauseAudioElement(menuAudio, false);
+  restoreMenuVolume();
+  if (menuAudio && !soundEnabled) {
+    menuAudio.muted = true;
+  }
   pauseAudioElement(victoryAudio, true);
 
   if (shouldRestart && challengeAudio) {
@@ -303,8 +361,10 @@ export const playVictorySound = (resultKey?: string): boolean => {
   lastVictoryTimestamp = now;
 
   // Enforce strict exclusivity: stop any looping BGM before playing victory jingle
+  cancelMenuFadeOut();
   trackPlayRequestId += 1;
   pauseAudioElement(menuAudio, false);
+  restoreMenuVolume();
   pauseAudioElement(challengeAudio, true);
 
   try {
@@ -330,7 +390,9 @@ export const playVictorySound = (resultKey?: string): boolean => {
 export const isSoundEnabled = (): boolean => soundEnabled;
 
 export const setSoundEnabled = (enabled: boolean): void => {
+  // Update sound preference immediately so the mascot begins settling right away
   soundEnabled = enabled;
+  cancelMenuFadeOut();
 
   if (typeof window !== "undefined") {
     try {
@@ -342,10 +404,8 @@ export const setSoundEnabled = (enabled: boolean): void => {
 
   if (!enabled) {
     trackPlayRequestId += 1;
-    if (menuAudio) {
-      menuAudio.muted = true;
-      pauseAudioElement(menuAudio, false);
-    }
+
+    // Immediate mute/pause for non-menu tracks
     if (challengeAudio) {
       challengeAudio.muted = true;
       // Preserve position so unmuting mid-match resumes seamlessly
@@ -355,6 +415,86 @@ export const setSoundEnabled = (enabled: boolean): void => {
       victoryAudio.muted = true;
       pauseAudioElement(victoryAudio, true);
     }
+
+    // Menu track: smooth 800 ms fade-out (1 - t*t*(3 - 2*t)) when actively playing on menu
+    if (menuAudio) {
+      const audio = menuAudio;
+      const shouldFadeMenu =
+        desiredTrack === "menu" &&
+        !audio.paused &&
+        !audio.muted &&
+        audio.volume > 0;
+
+      if (shouldFadeMenu && typeof requestAnimationFrame === "function") {
+        const startVolume = audio.volume;
+        const probeVolume = Math.max(0, startVolume - 0.01);
+        let softwareVolumeSupported = true;
+
+        try {
+          audio.volume = probeVolume;
+          if (Math.abs(audio.volume - probeVolume) > 0.005) {
+            softwareVolumeSupported = false;
+          } else {
+            audio.volume = startVolume;
+          }
+        } catch {
+          softwareVolumeSupported = false;
+        }
+
+        if (!softwareVolumeSupported) {
+          audio.muted = true;
+          pauseAudioElement(audio, false);
+          restoreMenuVolume();
+        } else {
+          const token = ++menuFadeToken;
+          const startMs =
+            typeof performance !== "undefined" ? performance.now() : Date.now();
+
+          const stepMenuFade = () => {
+            if (
+              token !== menuFadeToken ||
+              soundEnabled ||
+              desiredTrack !== "menu" ||
+              audio !== menuAudio
+            ) {
+              return;
+            }
+
+            const nowMs =
+              typeof performance !== "undefined" ? performance.now() : Date.now();
+            const t = Math.max(0, Math.min(1, (nowMs - startMs) / MENU_FADE_OUT_MS));
+            const curve = 1 - t * t * (3 - 2 * t);
+            const nextVolume = Math.max(0, Math.min(1, startVolume * curve));
+
+            try {
+              audio.volume = nextVolume;
+            } catch {
+              menuFadeRafId = null;
+              audio.muted = true;
+              pauseAudioElement(audio, false);
+              restoreMenuVolume();
+              return;
+            }
+
+            if (t >= 1) {
+              menuFadeRafId = null;
+              audio.muted = true;
+              pauseAudioElement(audio, false);
+              restoreMenuVolume();
+              return;
+            }
+
+            menuFadeRafId = requestAnimationFrame(stepMenuFade);
+          };
+
+          menuFadeRafId = requestAnimationFrame(stepMenuFade);
+        }
+      } else {
+        audio.muted = true;
+        pauseAudioElement(audio, false);
+        restoreMenuVolume();
+      }
+    }
   } else {
     // Toggling sound on is a direct user interaction
     hasUserInteracted = true;
@@ -362,6 +502,7 @@ export const setSoundEnabled = (enabled: boolean): void => {
 
     if (menuAudio) {
       menuAudio.muted = false;
+      restoreMenuVolume();
     }
     if (challengeAudio) {
       challengeAudio.muted = false;

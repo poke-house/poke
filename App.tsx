@@ -28,7 +28,7 @@ import { MemoryMatchArenaGame } from './features/house-arena/games/memory-match/
 import { ArenaFinalResults } from './features/house-arena/results/ArenaFinalResults';
 import { arenaSessionStorage, PersistedArenaSession } from './features/house-arena/services/houseArenaSession.storage';
 import { HouseArenaRoomService } from './features/house-arena/services/houseArenaRoom.service';
-import pokeBowlHero from './src/assets/brand/poke-bowl-hero.png';
+import PokeMascot from './components/PokeMascot';
 
 function App() {
     const [gameState, setGameState] = useState<GameState>(() => {
@@ -891,11 +891,7 @@ function App() {
                                 </div>
 
                                 <div className="home-hero__visual">
-                                    <img 
-                                        src={pokeBowlHero} 
-                                        alt="Poke House Bowl Oficial" 
-                                        className="home-hero__bowl"
-                                    />
+                                    <PokeMascot label={t('mascot_interact')} />
                                     <div className="pointer-events-none absolute -bottom-8 -right-8 w-40 h-40 rounded-full bg-brand-butter/30 -z-10" />
                                     <div className="pointer-events-none absolute top-4 left-4 w-20 h-20 rounded-full bg-brand-sorbet/40 -z-10" />
                                 </div>
